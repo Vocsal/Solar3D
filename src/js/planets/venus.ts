@@ -8,12 +8,12 @@ import VenusBumpMap from "src/file/mesh/venus/venusbump.jpg"
 
 const Name = "Venus";
 export default class Venus extends Planet {
-    name: PlanetName = Name;
+    override name: PlanetName = Name;
     constructor(options?: PlanetParams) {
         super(options);
     }
 
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const meterial = new THREE.MeshPhongMaterial({

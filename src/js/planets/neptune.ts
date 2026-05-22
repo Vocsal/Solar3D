@@ -6,12 +6,12 @@ import NeptuneMap from "src/file/mesh/neptune/neptunemap.jpg";
 
 const Name = "Neptune";
 export default class Neptune extends Planet {
-    name: PlanetName = Name;
+    override name: PlanetName = Name;
     constructor(options?: PlanetParams) {
         super(options);
     }
 
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const meterial = new THREE.MeshPhongMaterial({

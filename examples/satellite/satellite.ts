@@ -3,7 +3,7 @@ import * as THREE from "three";
 import Base from "src/js/three/base"
 
 export default class Satellite extends Base {
-    dirLight: THREE.Light;
+    dirLight!: THREE.Light;
     constructor(sel: string, debug?: boolean) {
         super(sel, debug);
         this.perspectiveCameraParams = {
@@ -14,7 +14,7 @@ export default class Satellite extends Base {
         this.cameraPosition = new THREE.Vector3(1000, 2000, 3000);
     }
 
-    init(): void {
+    override init(): void {
         this.createScene();
         this.createPerspectiveCamera();
         this.createRenderer();
@@ -33,12 +33,12 @@ export default class Satellite extends Base {
         this.setLoop();
     }
 
-    createRenderer(): void {
+    override createRenderer(): void {
         super.createRenderer();
         this.renderer.setClearColor(0x000000);
     }
 
-    createLight(): void {
+    override createLight(): void {
         const hemiLight = new THREE.HemisphereLight( 0xffffff, 0x444444 );
         hemiLight.position.set( 0, 10000, 0 );
         this.scene.add( hemiLight );
@@ -53,7 +53,7 @@ export default class Satellite extends Base {
         this.dirLight = dirLight;
     }
 
-    update(): void {
+    override update(): void {
         this.dirLight.position.copy(this.camera.position);
     }
 }

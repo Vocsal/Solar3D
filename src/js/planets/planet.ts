@@ -3,8 +3,8 @@ import { calculateOrbitRad, deg2rad, getNormalizedVectorFromObliquity, getNormal
 import Controller from "src/js/controller";
 
 export default class Planet {
-    name: PlanetName;
-    mesh: THREE.Mesh; // 物体材质
+    name!: PlanetName;
+    mesh!: THREE.Mesh; // 物体材质
     track?: THREE.Mesh; // 运动轨迹
     trackWidth?: number | Function; // 轨迹宽度
 
@@ -12,10 +12,10 @@ export default class Planet {
     initPosition: THREE.Vector3; // 初始位置
     center: THREE.Vector3 | Function; // 公转中心
     distance: number = 0; // 公转半径
-    orbitalPeriod: number; // 公转周期，基于periodScale
+    orbitalPeriod!: number; // 公转周期，基于periodScale(由 PlanetParams 传入,运行时一定有值)
     inclination: number; // 轨道倾角
     orbitalAxisVector3: THREE.Vector3; // 轨道转轴标准化向量
-    rotationPeriod: number; // 自转周期，基于periodScale
+    rotationPeriod!: number; // 自转周期，基于periodScale(同上)
     obliquity: number; // 转轴倾角
     rotationAxisVector3: THREE.Vector3;  // 自转转轴标准化向量
 
@@ -33,10 +33,10 @@ export default class Planet {
         this.radius = radius;
         this.initPosition = initPosition;
         this.center = center;
-        this.orbitalPeriod = orbitalPeriod;
+        this.orbitalPeriod = orbitalPeriod!;
         this.inclination = inclination;
         this.orbitalAxisVector3 = getNormalizedVectorFromInclination(inclination);
-        this.rotationPeriod = rotationPeriod;
+        this.rotationPeriod = rotationPeriod!;
         this.obliquity = obliquity;
         this.rotationAxisVector3 = getNormalizedVectorFromObliquity(obliquity);
         mesh && (this.mesh = mesh);
@@ -95,7 +95,7 @@ export default class Planet {
         const position = getOrbitalPosition(this.orbitalAxisVector3, new THREE.Vector3(0, 0, distance), orbitalRad);
 
         this.mesh.position.copy(position.add(center));
-        this.track.position.copy(center);
+        this.track!.position.copy(center);
     }
 
     rotationRun(): void {

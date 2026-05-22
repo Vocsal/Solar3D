@@ -6,12 +6,12 @@ import UranusMap from "src/file/mesh/uranus/2k_uranus.jpg";
 
 const Name = "Uranus";
 export default class Uranus extends Planet {
-  name: PlanetName = Name;
+  override name: PlanetName = Name;
   constructor(options?: PlanetParams) {
     super(options);
   }
 
-  createMesh() {
+  override createMesh() {
     const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
     const textureLoader = new THREE.TextureLoader();
     const meterial = new THREE.MeshPhongMaterial({

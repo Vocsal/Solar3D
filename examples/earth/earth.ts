@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import * as Dat from "dat.gui";
+import GUI from "lil-gui";
 import Base from "src/js/three/base"
 import Controller from 'src/js/controller';
 import Earth from 'src/js/planets/earth';
@@ -22,7 +22,7 @@ export default class EarthSystem extends Base {
         this.lookAtPosition = Config.lookAtPosition;
     }
 
-    init(): void {
+    override init(): void {
         this.createScene();
         this.createPerspectiveCamera();
         this.createRenderer();
@@ -36,16 +36,14 @@ export default class EarthSystem extends Base {
         console.log('this.scene', this.scene)
     }
 
-    createRenderer(): void {
+    override createRenderer(): void {
         super.createRenderer();
         this.renderer.setClearColor(0x000000);
     }
 
-    createLight(): void {
-        const light = new THREE.AmbientLight();
-        // const light = new THREE.DirectionalLight();
-        // light.position.copy(this.cameraPosition);
-        // light.target = this.earth.mesh;
+    override createLight(): void {
+        // r155+ 物理正确光照不再隐式除以 π;乘 π 还原 r128 视觉
+        const light = new THREE.AmbientLight(0xffffff, Math.PI);
         this.scene.add(light);
     }
 
@@ -58,13 +56,13 @@ export default class EarthSystem extends Base {
     createMoon(): void {
         const moon = new Moon(Config.options.Moon);
         this.scene.add(moon.mesh);
-        this.scene.add(moon.track);
+        this.scene.add(moon.track!);
         this.moon = moon;
     }
 
     createControls(): void {
         this.controls && this.controls.dispose();
-        this.controls = undefined;
+        this.controls = undefined!;
         if(this.controlsType === ControlsList.orbit) {
             this.createOrbitControls();
         }
@@ -82,7 +80,7 @@ export default class EarthSystem extends Base {
         camera.updateProjectionMatrix(); // 相机属性改变后，调用此方法对属性的更改生效
     }
 
-    update(): void {
+    override update(): void {
         Controller.update();
         this.earth.run();
         this.moon.run();
@@ -90,9 +88,9 @@ export default class EarthSystem extends Base {
     }
 
     createControlPanel(): void {
-        const gui = new Dat.GUI({
+        const gui = new GUI({
             width: 150,
-            name: "控制",
+            title: "控制",
         })
         gui
             .add(this, "controlsType", Object.values(ControlsList))

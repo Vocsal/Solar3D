@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import * as Dat from "dat.gui";
+import GUI from "lil-gui";
 import Base from "src/js/three/base";
 import Controller from 'src/js/controller';
-import Planet from 'src/js/planets/planet';
+import type Planet from 'src/js/planets/planet';
 import Pannel from "src/js/other/pannel";
 
 import Config from "./config"
@@ -12,11 +12,11 @@ const ControlsList = {
     sync: "同步卫星",
 }
 export default class PlanetSystem extends Base {
-    planetName: PlanetName;
+    planetName!: PlanetName;
     planet!: Planet;
     updating: boolean = true;
     controlsType: string = ControlsList.orbit;
-    pannel: Pannel;
+    pannel!: Pannel;
     constructor(sel: string, debug?: boolean) {
         super(sel, debug);
         this.perspectiveCameraParams = Config.perspectiveCameraParams;
@@ -24,7 +24,7 @@ export default class PlanetSystem extends Base {
         this.lookAtPosition = Config.lookAtPosition;
     }
 
-    init(): void {
+    override init(): void {
         this.pannel = new Pannel({
             name: 'planet description',
             title: '介绍',
@@ -44,13 +44,14 @@ export default class PlanetSystem extends Base {
         this.createSelectPanel();
     }
 
-    createRenderer(): void {
+    override createRenderer(): void {
         super.createRenderer();
         this.renderer.setClearColor(0x000000);
     }
 
-    createLight(): void {
-        const light = new THREE.AmbientLight();
+    override createLight(): void {
+        // r155+ 物理正确光照不再隐式除以 π;乘 π 还原 r128 视觉
+        const light = new THREE.AmbientLight(0xffffff, Math.PI);
         this.scene.add(light);
     }
 
@@ -78,7 +79,7 @@ export default class PlanetSystem extends Base {
 
     createControls(): void {
         this.controls && this.controls.dispose();
-        this.controls = undefined;
+        this.controls = undefined!;
         if(this.controlsType === ControlsList.orbit) {
             this.createOrbitControls();
         }
@@ -101,9 +102,9 @@ export default class PlanetSystem extends Base {
     }
 
     createSelectPanel(): void {
-        const gui = new Dat.GUI({
+        const gui = new GUI({
             width: 150,
-            name: "控制器",
+            title: "控制器",
         });
         gui
             .add(this, "controlsType", Object.values(ControlsList))
@@ -119,7 +120,7 @@ export default class PlanetSystem extends Base {
             });
     }
 
-    update(): void {
+    override update(): void {
         if(!this.updating) return;
         Controller.update();
         this.planet.run();

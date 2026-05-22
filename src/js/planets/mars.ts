@@ -8,12 +8,12 @@ import MarsNormalMap from "src/file/mesh/mars/mars_1k_topo.jpg";
 
 const Name = "Mars";
 export default class Mars extends Planet {
-    name: PlanetName = "Mars";
+    override name: PlanetName = "Mars";
     constructor(options?: PlanetParams) {
         super(options);
     }
 
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const meterial = new THREE.MeshPhongMaterial({

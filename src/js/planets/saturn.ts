@@ -6,12 +6,12 @@ import SaturnMap from "src/file/mesh/saturn/2k_saturn.jpg";
 
 const Name = "Saturn";
 export default class Saturn extends Planet {
-  name: PlanetName = Name;
+  override name: PlanetName = Name;
   constructor(options?: PlanetParams) {
     super(options);
   }
 
-  createMesh() {
+  override createMesh() {
     const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
     const textureLoader = new THREE.TextureLoader();
     const meterial = new THREE.MeshPhongMaterial({

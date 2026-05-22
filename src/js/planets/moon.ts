@@ -8,12 +8,12 @@ import MoonNormalMap from "src/file/mesh/moon/moon-normal.jpg"
 
 const Name = "Moon";
 export default class Moon extends Planet {
-    name: PlanetName = Name;
+    override name: PlanetName = Name;
     constructor(options?: PlanetParams) {
         super(options);
     }
     
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const material = new THREE.MeshPhongMaterial({

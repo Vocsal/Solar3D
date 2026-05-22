@@ -6,12 +6,12 @@ import JupiterMap from "src/file/mesh/jupiter/jupitermap.jpg";
 
 const Name = "Jupiter";
 export default class Jupiter extends Planet {
-    name: PlanetName = "Jupiter";
+    override name: PlanetName = "Jupiter";
     constructor(options?: PlanetParams) {
         super(options);
     }
 
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const meterial = new THREE.MeshPhongMaterial({

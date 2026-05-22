@@ -1,10 +1,16 @@
 .solar-notify {
-    position: fixed;
-    right: 1em;
-    top: 100px;
+  position: fixed;
+  right: 1em;
+  top: 100px;
+  z-index: 9999;
+  pointer-events: none;
 
-    .ppz-noty-item1 {
-        background-color: transparent;
-        color: #FFFFFF;
-    }
+  .solar-notify-item {
+    background-color: transparent;
+    color: #ffffff;
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    line-height: 1.5;
+    font-size: 14px;
+  }
 }

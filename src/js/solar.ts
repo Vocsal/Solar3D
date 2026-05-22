@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import * as Dat from "dat.gui";
+import GUI from "lil-gui";
 import Base from "./three/base";
 import Controller from "./controller";
 import Config from "../config";
 
-import Planet from "./planets/planet";
+import type Planet from "./planets/planet";
 import Sun from "./planets/sun";
 import Mercury from "./planets/mercury";
 import Venus from "./planets/venus";
@@ -17,23 +17,23 @@ import Uranus from "./planets/uranus";
 import Neptune from "./planets/neptune";
 import Pluto from "./planets/pluto";
 
-import { FlyControls } from "three/examples/jsm/controls/FlyControls.js";
+import { FlyControls } from "three/addons/controls/FlyControls.js";
 
 import Pannel from "src/js/other/pannel";
 import Notify from "src/js/other/notify";
 
-import debounce from "lodash/debounce";
+import debounce from "lodash-es/debounce";
 
 export default class Solar extends Base {
-  sun: Sun;
-  earth: Earth;
+  sun!: Sun;
+  earth!: Earth;
   planets: Array<Planet> = [];
   controlsType: string = Config.defaultControls;
-  flyControls: FlyControls;
+  flyControls!: FlyControls;
 
   updating: boolean = true;
 
-  pannel: Pannel;
+  pannel!: Pannel;
 
   constructor(sel: string, debug?: boolean) {
     super(sel, debug);
@@ -42,7 +42,7 @@ export default class Solar extends Base {
     this.lookAtPosition = Config.lookAtPosition;
   }
 
-  init() {
+  override init() {
     this.createControlPanel();
     this.createScene();
     this.createPerspectiveCamera();
@@ -63,19 +63,17 @@ export default class Solar extends Base {
     });
   }
 
-  createRenderer(): void {
+  override createRenderer(): void {
     super.createRenderer();
     this.renderer.setClearColor(0x000000);
   }
 
-  createLight(): void {
-    // const light = new THREE.AmbientLight();
-    // this.scene.add(light);
-
-    const light1 = new THREE.AmbientLight(0xffffff, 0.15);
+  override createLight(): void {
+    // r155+ 物理正确光照修正了一个长期 bug:Ambient/Point intensity 不再隐式除以 π。
+    // 等价 r128 旧值需要乘 π 才能还原原视觉,decay=0 进一步抵消距离衰减。
+    const light1 = new THREE.AmbientLight(0xffffff, 0.15 * Math.PI);
     this.scene.add(light1);
-    // 模拟太阳直射光
-    const light2 = new THREE.PointLight(0xffffff);
+    const light2 = new THREE.PointLight(0xffffff, 1 * Math.PI, 0, 0);
     this.sun && this.sun.mesh && light2.add(this.sun.mesh);
     this.scene.add(light2);
   }
@@ -234,9 +232,9 @@ export default class Solar extends Base {
 
   createControls(): void {
     this.controls && this.controls.dispose();
-    this.controls = undefined;
+    this.controls = undefined!;
     this.flyControls && this.flyControls.dispose();
-    this.flyControls = undefined;
+    this.flyControls = undefined!;
     if (this.controlsType === Config.controlsList.fly) {
       this.createFlyControls();
       this.resetCamera();
@@ -253,7 +251,7 @@ export default class Solar extends Base {
     this.setPeriod(Config.periodScaleGenerator(this.controlsType));
   }
 
-  createOrbitControls(): void {
+  override createOrbitControls(): void {
     super.createOrbitControls();
     // this.controls.autoRotate = true; // 自旋
     // this.controls.enableDamping = true; // 阻尼
@@ -273,11 +271,11 @@ export default class Solar extends Base {
   setPeriod(scale: number = 1): void {
     this.planets.forEach((planet) => {
       const { orbitalPeriod, rotationPeriod } = Config.planets[
-        planet.name as PlanetName
+        planet.name
       ] as PlanetParams;
       planet.setPeriod({
-        orbitalPeriod: orbitalPeriod * scale,
-        rotationPeriod: rotationPeriod * scale,
+        orbitalPeriod: orbitalPeriod! * scale,
+        rotationPeriod: rotationPeriod! * scale,
       });
     });
   }
@@ -302,7 +300,7 @@ export default class Solar extends Base {
       this.updateSynchronousMoonOfEarth();
   }
 
-  update(): void {
+  override update(): void {
     if (!this.updating) return;
     Controller.update();
     this.planets?.forEach((planet) => {
@@ -312,9 +310,9 @@ export default class Solar extends Base {
   }
 
   createControlPanel(): void {
-    const gui = new Dat.GUI({
+    const gui = new GUI({
       width: 150,
-      name: "控制",
+      title: "控制",
     });
     gui
       .add(this, "controlsType", Object.values(Config.controlsList))
@@ -329,7 +327,7 @@ export default class Solar extends Base {
     Notify.introController();
   }
 
-  createRaycaster(): void {
+  override createRaycaster(): void {
     this.raycaster = new THREE.Raycaster();
   }
 
@@ -345,7 +343,7 @@ export default class Solar extends Base {
         return; // 非轨道或飞行控制器跳过
       this.setMousePos(e instanceof TouchEvent ? e.touches[0] : e);
       const intersects = this.getInterSects();
-      const planetIntersection: THREE.Intersection = intersects.find(
+      const planetIntersection: THREE.Intersection | undefined = intersects.find(
         ({ object }) => Object.keys(Config.planets).includes(object.name)
       );
       if (!planetIntersection) {

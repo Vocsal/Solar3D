@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { calculatePerspectiveCameraFov } from './js/util'
-
-const PlanetDescriptions = require("src/data/descriptions.json");
+import PlanetDescriptions from "src/data/descriptions.json";
 
 const Center = new THREE.Vector3(0, 0, 0);
 

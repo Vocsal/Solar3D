@@ -5,49 +5,37 @@
   "author": "Vocsal",
   "license": "MIT",
   "private": true,
+  "packageManager": "pnpm@11.2.2",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=11"
+  },
   "scripts": {
-    "dev": "webpack server --config build/webpack.dev.config.js",
-    "build": "webpack --config build/webpack.prod.config.js"
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "pnpm typecheck && vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,scss,md,json}\""
+  },
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/lodash-es": "^4.17.12",
+    "@types/node": "^22.19.19",
+    "@types/three": "^0.184.1",
+    "eslint": "^10.4.0",
+    "globals": "^17.6.0",
+    "prettier": "^3.8.3",
+    "sass": "^1.100.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.59.4",
+    "vite": "^8.0.14"
   },
   "dependencies": {
-    "@ppzp/noty": "^0.0.3",
-    "@types/dat.gui": "^0.7.7",
-    "@types/lodash": "^4.14.179",
-    "@types/three": "^0.130.0",
-    "dat.gui": "^0.7.7",
-    "lodash": "^4.17.21",
-    "three": "^0.128.0"
-  },
-  "devDependencies": {
-    "@babel/core": "^7.14.0",
-    "@babel/plugin-transform-runtime": "^7.13.15",
-    "@babel/preset-env": "^7.14.1",
-    "@babel/runtime": "^7.14.0",
-    "babel-loader": "^8.2.2",
-    "cache-loader": "^4.1.0",
-    "clean-webpack-plugin": "^4.0.0-alpha.0",
-    "css-loader": "^5.2.4",
-    "css-minimizer-webpack-plugin": "^2.0.0",
-    "csv-loader": "^3.0.3",
-    "file-loader": "^6.2.0",
-    "html-loader": "^2.1.2",
-    "html-webpack-plugin": "^5.3.1",
-    "less": "^4.1.1",
-    "less-loader": "^8.1.1",
-    "mini-css-extract-plugin": "^1.6.0",
-    "sass": "^1.32.12",
-    "sass-loader": "^11.1.0",
-    "style-loader": "^2.0.0",
-    "terser-webpack-plugin": "^5.1.1",
-    "thread-loader": "^3.0.4",
-    "ts-loader": "^9.2.3",
-    "typescript": "^4.3.5",
-    "url-loader": "^4.1.1",
-    "webpack": "^5.37.0",
-    "webpack-bundle-analyzer": "^4.4.2",
-    "webpack-cli": "^4.7.0",
-    "webpack-dev-server": "^3.11.2",
-    "webpack-merge": "^5.7.3",
-    "xml-loader": "^1.2.1"
+    "lil-gui": "^0.21.0",
+    "lodash-es": "^4.18.1",
+    "three": "^0.184.0"
   }
 }

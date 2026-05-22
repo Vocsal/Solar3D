@@ -3,9 +3,9 @@ const defaultBackground = "rgba(255, 255, 255, 1)";
 const defaultColor = "rgba(0, 0, 0, 1)";
 
 export default class Pannel {
-    dom: HTMLElement;
-    titleDom: HTMLElement;
-    listDom: HTMLElement;
+    dom!: HTMLElement;
+    titleDom!: HTMLElement;
+    listDom!: HTMLElement;
     isInsert: boolean = false;
     name?: string;
     className?: string;

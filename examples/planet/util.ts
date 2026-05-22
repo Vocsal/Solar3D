@@ -1,10 +1,5 @@
-import Planet from 'src/js/planets/planet';
+import type Planet from 'src/js/planets/planet';
 import Config from "./config";
-
-interface PlanetClass {
-    new (options: PlanetParams): Planet,
-    name: PlanetName,
-}
 
 export function getPlanet(name: PlanetName): Planet {
     return new Config.Planets[name](getPlanetOptions(name));

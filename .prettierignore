@@ -1,0 +1,5 @@
+dist
+node_modules
+docs/baseline
+src/assets
+pnpm-lock.yaml

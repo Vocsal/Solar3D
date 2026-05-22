@@ -8,12 +8,12 @@ import PlutoBumpMap from "src/file/mesh/pluto/plutobump1k.jpg";
 
 const Name = "Pluto";
 export default class Pluto extends Planet {
-    name: PlanetName = Name;
+    override name: PlanetName = Name;
     constructor(options?: PlanetParams) {
         super(options);
     }
 
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const meterial = new THREE.MeshPhongMaterial({

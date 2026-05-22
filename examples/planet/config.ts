@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import PlanetDescriptions from "src/data/descriptions.json";
 import Sun from "src/js/planets/sun";
 import Mercury from "src/js/planets/mercury";
 import Venus from "src/js/planets/venus";
@@ -102,5 +103,5 @@ export default {
 
     ChinaSynchronousMoonVector,
 
-    descriptions: require("src/data/descriptions.json"),
+    descriptions: PlanetDescriptions,
 }

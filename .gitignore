@@ -1,5 +1,11 @@
-# ndoe_modules
+# node_modules
 node_modules/
 
-# dist
+# 构建产物
 dist/
+
+# 基线产物体积过大,不入库;基线说明 docs/baseline/BASELINE.md 仍保留
+docs/baseline/dist-*/
+
+# Claude Code 本机设置
+.claude/

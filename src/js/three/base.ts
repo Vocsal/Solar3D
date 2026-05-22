@@ -6,12 +6,18 @@
 
 import * as THREE from "three";
 import { rad2deg } from "src/js/util"
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
-import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer";
-import Stats from "three/examples/jsm/libs/stats.module";
-// import * as dat from "dat.gui";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { type EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { TextGeometry, type TextGeometryParameters } from "three/addons/geometries/TextGeometry.js";
+import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
+import Stats from "three/addons/libs/stats.module.js";
+
+// r152+ 默认开启 ColorManagement,会把材质 color/无 colorSpace 标注的贴图
+// 自动按 SRGB→Linear 转换,导致与 r128 基线相比画面整体偏暗。本项目所有贴图
+// 在 r128 时代按"线性数据"使用,这里关闭以完整还原原视觉。
+THREE.ColorManagement.enabled = false;
 
 // 计算dom元素的宽高比例
 const calcAspect = (el: HTMLElement) => el.clientWidth / el.clientHeight;
@@ -60,7 +66,9 @@ export default class Base {
         this.cameraPosition = new THREE.Vector3(0, 3, 10);
         this.lookAtPosition = new THREE.Vector3(0, 0, 0);
         this.rendererParams = {
-            outputEncoding: THREE.LinearEncoding,
+            // r152+ 默认 SRGBColorSpace,这里显式保留为 LinearSRGBColorSpace,
+            // 与 r128 时代 LinearEncoding + outputEncoding 的渲染结果对齐,避免基线视觉漂移
+            outputColorSpace: THREE.LinearSRGBColorSpace,
             config: {
                 alpha: true, // canvas是否包含alpha(透明度)
                 antialias: true // 是否执行抗锯齿
@@ -87,7 +95,7 @@ export default class Base {
         const scene = new THREE.Scene(); // 场景，一个容器，用于渲染器渲染
         if (this.debug) {
             scene.add(new THREE.AxesHelper());
-            const stats = Stats();
+            const stats = new Stats();
             this.container!.appendChild(stats.dom);
             this.stats = stats;
         }
@@ -139,15 +147,13 @@ export default class Base {
         };
     }
 
-    // 创建渲染器
-    createRenderer(useWebGL1 = false) {
+    // 创建渲染器(r163+ 移除了 WebGL1Renderer,统一用 WebGLRenderer)
+    createRenderer() {
         const { rendererParams } = this;
-        const { outputEncoding, config } = rendererParams;
-        const renderer = !useWebGL1
-            ? new THREE.WebGLRenderer(config)
-            : new THREE.WebGL1Renderer(config);
+        const { outputColorSpace, config } = rendererParams;
+        const renderer = new THREE.WebGLRenderer(config);
         renderer.setSize(this.container!.clientWidth, this.container!.clientHeight);
-        renderer.outputEncoding = outputEncoding;
+        renderer.outputColorSpace = outputColorSpace;
         this.resizeRendererToDisplaySize();
         this.container?.appendChild(renderer.domElement);
         this.renderer = renderer;
@@ -160,10 +166,10 @@ export default class Base {
     }
     
     // 调整渲染器尺寸
-    resizeRendererToDisplaySize(): Boolean {
+    resizeRendererToDisplaySize(): boolean {
         const { renderer } = this;
         if (!renderer) {
-            return;
+            return false;
         }
         const canvas = renderer.domElement;
         const pixelRatio = window.devicePixelRatio;
@@ -223,7 +229,7 @@ export default class Base {
 
     // 监听画面缩放
     onResize() {
-        window.addEventListener("resize", (e) => {
+        window.addEventListener("resize", () => {
             if (this.shaderMaterial) {
                 this.shaderMaterial.uniforms.uResolution.value.x = window.innerWidth;
                 this.shaderMaterial.uniforms.uResolution.value.y = window.innerHeight;
@@ -231,12 +237,12 @@ export default class Base {
             } else {
                 if (this.camera instanceof THREE.PerspectiveCamera) {
                     const aspect = calcAspect(this.container!);
-                    const camera = this.camera as THREE.PerspectiveCamera;
+                    const camera = this.camera;
                     camera.aspect = aspect;
                     camera.updateProjectionMatrix(); // 相机属性改变后，调用此方法对属性的更改生效
                 } else if (this.camera instanceof THREE.OrthographicCamera) {
                     this.updateOrthographicCameraParams();
-                    const camera = this.camera as THREE.OrthographicCamera;
+                    const camera = this.camera;
                     const {
                         left,
                         right,
@@ -290,12 +296,12 @@ export default class Base {
     // 创建文本
     createText(
         text = "",
-        config: THREE.TextGeometryParameters,
+        config: TextGeometryParameters,
         material: THREE.Material = new THREE.MeshStandardMaterial({
             color: "#ffffff"
         })
     ) {
-        const geo = new THREE.TextGeometry(text, config);
+        const geo = new TextGeometry(text, config);
         const mesh = new THREE.Mesh(geo, material);
         return mesh;
     }
@@ -358,8 +364,8 @@ export default class Base {
     }
 
     // 加载字体
-    loadFont(url: string): Promise<THREE.Font> {
-        const loader = new THREE.FontLoader();
+    loadFont(url: string): Promise<Font> {
+        const loader = new FontLoader();
         return new Promise((resolve) => {
             loader.load(url, (font) => {
                 resolve(font);

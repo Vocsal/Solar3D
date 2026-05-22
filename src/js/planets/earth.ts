@@ -13,14 +13,14 @@ import EarthCloundsMap from "src/file/mesh/earth/earth_clouds_1024.png";
 const Name = "Earth";
 
 export default class Earth extends Planet {
-    name: PlanetName = Name;
-    clouds: THREE.Mesh;
+    override name: PlanetName = Name;
+    clouds!: THREE.Mesh;
     equator?: THREE.Mesh;
     constructor(options?: PlanetParams) {
         super(options);
     }
 
-    createMesh() {
+    override createMesh() {
         const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
         const textureLoader = new THREE.TextureLoader();
         const meterial = new THREE.MeshPhongMaterial({
@@ -71,7 +71,7 @@ export default class Earth extends Planet {
         this.mesh.add(equator);
     }
 
-    run(): void {
+    override run(): void {
         super.run();
         // 云层转动
         this.clouds && (this.clouds.rotation.y += Math.PI / 3600);
