@@ -74,7 +74,8 @@ export default class Notify {
   }
 
   static closeAll(): void {
-    handles.forEach((h) => h.close());
+    // 先快照,避免迭代中 h.close() 再调用 handles.delete(h) 的隐式依赖
+    [...handles].forEach((h) => h.close());
     handles.clear();
   }
 }
