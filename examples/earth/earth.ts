@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import GUI from "lil-gui";
-import Base from "src/js/three/base"
-import Controller from 'src/js/controller';
-import Earth from 'src/js/planets/earth';
-import Moon from 'src/js/planets/moon';
+import Base from "@/lib/three-base"
+import Controller from '@/app/Controller';
+import Earth from '@/planets/Earth';
+import Moon from '@/planets/Moon';
 
 import Config from "./config"
 

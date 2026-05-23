@@ -1,4 +1,5 @@
-import type Planet from 'src/js/planets/planet';
+import type Planet from "@/planets/Planet";
+import type { PlanetName } from "@/types/planet";
 import Config from "./config";
 
 export function getPlanet(name: PlanetName): Planet {

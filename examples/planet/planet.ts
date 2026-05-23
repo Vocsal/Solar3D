@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import GUI from "lil-gui";
-import Base from "src/js/three/base";
-import Controller from 'src/js/controller';
-import type Planet from 'src/js/planets/planet';
-import Pannel from "src/js/other/pannel";
+import Base from "@/lib/three-base";
+import Controller from "@/app/Controller";
+import type Planet from "@/planets/Planet";
+import type { PlanetName } from "@/types/planet";
+import Panel from "@/ui/Panel";
 
-import Config from "./config"
-import { getPlanet } from './util';
+import Config from "./config";
+import { getPlanet } from "./util";
 const ControlsList = {
     orbit: "轨道",
     sync: "同步卫星",
@@ -16,7 +17,7 @@ export default class PlanetSystem extends Base {
     planet!: Planet;
     updating: boolean = true;
     controlsType: string = ControlsList.orbit;
-    pannel!: Pannel;
+    panel!: Panel;
     constructor(sel: string, debug?: boolean) {
         super(sel, debug);
         this.perspectiveCameraParams = Config.perspectiveCameraParams;
@@ -25,7 +26,7 @@ export default class PlanetSystem extends Base {
     }
 
     override init(): void {
-        this.pannel = new Pannel({
+        this.panel = new Panel({
             name: 'planet description',
             title: '介绍',
             background: "transparent",
@@ -60,8 +61,8 @@ export default class PlanetSystem extends Base {
         const planet = getPlanet(this.planetName);
         this.scene.add(planet.mesh);
         this.planet = planet;
-        this.pannel.setList(Config.descriptions[this.planetName]);
-        this.pannel.update();
+        this.panel.setList(Config.descriptions[this.planetName]);
+        this.panel.update();
     }
 
     removePlanet(): void{

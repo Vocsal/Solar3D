@@ -1,6 +1,7 @@
 // https://sketchfab.com/3d-models/satellite-90c8fafa35c84e3b90601dd3ac8d202f
 import * as THREE from "three";
-import Base from "src/js/three/base"
+import Base from "@/lib/three-base"
+import satelliteModelUrl from "@/assets/models/satellite/satellite_sketchfab.fbx?url";
 
 export default class Satellite extends Base {
     dirLight!: THREE.Light;
@@ -20,7 +21,7 @@ export default class Satellite extends Base {
         this.createRenderer();
         this.createLight();
         this.createOrbitControls();
-        this.loadFBXModel('src/file/models/satellite/satellite_sketchfab.fbx')
+        this.loadFBXModel(satelliteModelUrl)
             .then(obj => {
                 const mesh = obj.children[0].clone();
                 this.scene.add(mesh);

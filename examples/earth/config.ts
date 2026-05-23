@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { calculatePerspectiveCameraFov } from 'src/js/util'
+import { calculatePerspectiveCameraFov } from '@/utils/math'
 
 const radius = 1;
 const scale = 2;

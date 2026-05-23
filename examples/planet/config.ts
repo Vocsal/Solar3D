@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import PlanetDescriptions from "src/data/descriptions.json";
-import Sun from "src/js/planets/sun";
-import Mercury from "src/js/planets/mercury";
-import Venus from "src/js/planets/venus";
-import Earth from "src/js/planets/earth";
-import Moon from "src/js/planets/moon";
-import Mars from "src/js/planets/mars";
-import Jupiter from "src/js/planets/jupiter";
-import Saturn from "src/js/planets/saturn";
-import Uranus from "src/js/planets/uranus";
-import Neptune from "src/js/planets/neptune";
-import Pluto from "src/js/planets/pluto";
+import { descriptions as PlanetDescriptions } from "@/data/descriptions";
+import Sun from "@/planets/Sun";
+import Mercury from "@/planets/Mercury";
+import Venus from "@/planets/Venus";
+import Earth from "@/planets/Earth";
+import Moon from "@/planets/Moon";
+import Mars from "@/planets/Mars";
+import Jupiter from "@/planets/Jupiter";
+import Saturn from "@/planets/Saturn";
+import Uranus from "@/planets/Uranus";
+import Neptune from "@/planets/Neptune";
+import Pluto from "@/planets/Pluto";
 const Planets = {
     // Sun: () => import("src/js/planets/Sun"),
     Sun,
@@ -26,7 +26,7 @@ const Planets = {
     Pluto,
 }
 
-import { calculatePerspectiveCameraFov } from 'src/js/util'
+import { calculatePerspectiveCameraFov } from '@/utils/math'
 const radius = 1;
 const scale = 2;
 const CameraToCenterDistance = 3;
