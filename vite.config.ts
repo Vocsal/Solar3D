@@ -1,7 +1,11 @@
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
+import { visualizer } from "rollup-plugin-visualizer";
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+// 设 BUILD_REPORT=1 时输出体积报告到 dist/stats.html
+const enableBuildReport = process.env.BUILD_REPORT === "1";
 
 export default defineConfig(({ mode }) => ({
   // 与原 Webpack publicPath: "/solar3d/" 严格对应
@@ -10,8 +14,6 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": r("./src"),
-      // P1 暂保留旧别名,与现有 55 处 `from "src/..."` 兼容;P4 目录重排时统一改为 @/
-      src: r("./src"),
     },
   },
 
@@ -26,6 +28,15 @@ export default defineConfig(({ mode }) => ({
         earth: r("./earth.html"),
         satellite: r("./satellite.html"),
       },
+      plugins: enableBuildReport
+        ? [
+            visualizer({
+              filename: "dist/stats.html",
+              gzipSize: true,
+              brotliSize: true,
+            }),
+          ]
+        : [],
     },
   },
 
