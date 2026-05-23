@@ -11,8 +11,12 @@ const Name = "Earth";
 
 export default class Earth extends Planet {
   override name: PlanetName = Name;
-  clouds!: THREE.Mesh;
-  equator?: THREE.Mesh;
+  // useDefineForClassFields: true 下,无 initializer 的字段会被编译为
+  // Object.defineProperty(this, x, { value: undefined }),而 Planet 基类构造里
+  // 已经通过 this.createMesh() → this.createClouds() 给 this.clouds 赋了值。
+  // 用 declare 关键字让字段仅作类型注解,不在 super 后被覆盖回 undefined。
+  declare clouds: THREE.Mesh;
+  declare equator: THREE.Mesh | undefined;
   constructor(options?: PlanetParams) {
     super(options);
   }
@@ -70,7 +74,11 @@ export default class Earth extends Planet {
 
   override run(): void {
     super.run();
-    // 云层转动
-    this.clouds && (this.clouds.rotation.y += Math.PI / 3600);
+    // 云层相对地球做微小的快转,产生"云比地球快一点"的视觉差。
+    // 原写法 Math.PI/3600 是基于 60fps 的固定每帧增量(每秒约 3°);
+    // 这里保持同样的视觉速率,避免与基线偏差过大。
+    if (this.clouds) {
+      this.clouds.rotation.y += Math.PI / 3600;
+    }
   }
 }
