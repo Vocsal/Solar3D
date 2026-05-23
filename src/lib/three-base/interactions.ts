@@ -1,9 +1,7 @@
 import * as THREE from "three";
 
 // 把 mouse/touch 坐标归一化到 NDC([-1,1])
-export const getNormalizedMousePos = (
-  e: MouseEvent | Touch,
-): { x: number; y: number } => ({
+export const getNormalizedMousePos = (e: MouseEvent | Touch): { x: number; y: number } => ({
   x: (e.clientX / window.innerWidth) * 2 - 1,
   y: -(e.clientY / window.innerHeight) * 2 + 1,
 });
@@ -17,11 +15,9 @@ export const trackMousePos = (mousePos: THREE.Vector2): void => {
     mousePos.set(x, y);
   };
   window.addEventListener("mousemove", (e) => update(e));
-  window.addEventListener(
-    "touchstart",
-    (e: TouchEvent) => update(e.touches[0]),
-    { passive: false },
-  );
+  window.addEventListener("touchstart", (e: TouchEvent) => update(e.touches[0]), {
+    passive: false,
+  });
   window.addEventListener("touchmove", (e: TouchEvent) => update(e.touches[0]));
 };
 
@@ -65,10 +61,7 @@ export const trackMouseSpeed = (state: { value: number }): void => {
     const mousex = e.pageX;
     const mousey = e.pageY;
     if (lastMouseX > -1) {
-      const speed = Math.max(
-        Math.abs(mousex - lastMouseX),
-        Math.abs(mousey - lastMouseY),
-      );
+      const speed = Math.max(Math.abs(mousex - lastMouseX), Math.abs(mousey - lastMouseY));
       state.value = speed / 100;
     }
     lastMouseX = mousex;

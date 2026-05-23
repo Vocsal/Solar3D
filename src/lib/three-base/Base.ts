@@ -25,13 +25,31 @@ export interface RendererParams {
   config: THREE.WebGLRendererParameters;
 }
 
+export interface PerspectiveCameraParams {
+  fov: number;
+  near: number;
+  far: number;
+}
+
+// 正交相机参数:zoom/near/far 在 update 阶段总会存在,
+// left/right/top/bottom 由 updateOrthographicCameraParams 计算后填入
+export interface OrthographicCameraParams {
+  zoom: number;
+  near: number;
+  far: number;
+  left?: number;
+  right?: number;
+  top?: number;
+  bottom?: number;
+}
+
 export default class Base {
   debug: boolean;
   container: HTMLElement | null;
   scene!: THREE.Scene;
   camera!: THREE.PerspectiveCamera | THREE.OrthographicCamera;
-  perspectiveCameraParams!: Record<string, any>;
-  orthographicCameraParams!: Record<string, any>;
+  perspectiveCameraParams!: PerspectiveCameraParams;
+  orthographicCameraParams!: OrthographicCameraParams;
   cameraPosition!: THREE.Vector3;
   lookAtPosition!: THREE.Vector3;
   rendererParams!: RendererParams;
@@ -163,10 +181,7 @@ export default class Base {
     return isResizeNeeded;
   }
 
-  createMesh(
-    meshObject: MeshObject,
-    container: THREE.Scene | THREE.Mesh = this.scene,
-  ): THREE.Mesh {
+  createMesh(meshObject: MeshObject, container: THREE.Scene | THREE.Mesh = this.scene): THREE.Mesh {
     const {
       geometry = new THREE.BoxGeometry(1, 1, 1),
       material = new THREE.MeshStandardMaterial({
@@ -203,8 +218,9 @@ export default class Base {
   onResize() {
     window.addEventListener("resize", () => {
       if (this.shaderMaterial) {
-        this.shaderMaterial.uniforms.uResolution.value.x = window.innerWidth;
-        this.shaderMaterial.uniforms.uResolution.value.y = window.innerHeight;
+        const uResolution = this.shaderMaterial.uniforms.uResolution.value as THREE.Vector2;
+        uResolution.x = window.innerWidth;
+        uResolution.y = window.innerHeight;
         this.renderer.setSize(window.innerWidth, window.innerHeight);
       } else {
         if (this.camera instanceof THREE.PerspectiveCamera) {
@@ -215,19 +231,17 @@ export default class Base {
         } else if (this.camera instanceof THREE.OrthographicCamera) {
           this.updateOrthographicCameraParams();
           const camera = this.camera;
+          // updateOrthographicCameraParams() 上一行刚填好 left/right/top/bottom
           const { left, right, top, bottom, near, far } = this.orthographicCameraParams;
-          camera.left = left;
-          camera.right = right;
-          camera.top = top;
-          camera.bottom = bottom;
+          camera.left = left!;
+          camera.right = right!;
+          camera.top = top!;
+          camera.bottom = bottom!;
           camera.near = near;
           camera.far = far;
           camera.updateProjectionMatrix();
         }
-        this.renderer.setSize(
-          this.container!.clientWidth,
-          this.container!.clientHeight,
-        );
+        this.renderer.setSize(this.container!.clientWidth, this.container!.clientHeight);
       }
     });
   }

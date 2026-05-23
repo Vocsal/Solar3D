@@ -22,14 +22,8 @@ export const createStars = (scene: THREE.Scene, distance: number): void => {
     vertices2.push(vertex.x, vertex.y, vertex.z);
   }
 
-  starsGeometry[0].setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(vertices1, 3),
-  );
-  starsGeometry[1].setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(vertices2, 3),
-  );
+  starsGeometry[0].setAttribute("position", new THREE.Float32BufferAttribute(vertices1, 3));
+  starsGeometry[1].setAttribute("position", new THREE.Float32BufferAttribute(vertices2, 3));
 
   const starsMaterials = [
     new THREE.PointsMaterial({ color: 0x555555, size: 2, sizeAttenuation: false }),

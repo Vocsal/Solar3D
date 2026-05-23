@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from "three";
 import { descriptions as PlanetDescriptions } from "@/data/descriptions";
 import Sun from "@/planets/Sun";
 import Mercury from "@/planets/Mercury";
@@ -12,96 +12,100 @@ import Uranus from "@/planets/Uranus";
 import Neptune from "@/planets/Neptune";
 import Pluto from "@/planets/Pluto";
 const Planets = {
-    // Sun: () => import("src/js/planets/Sun"),
-    Sun,
-    Mercury,
-    Venus,
-    Earth,
-    Moon,
-    Mars,
-    Jupiter,
-    Saturn,
-    Uranus,
-    Neptune,
-    Pluto,
-}
+  // Sun: () => import("src/js/planets/Sun"),
+  Sun,
+  Mercury,
+  Venus,
+  Earth,
+  Moon,
+  Mars,
+  Jupiter,
+  Saturn,
+  Uranus,
+  Neptune,
+  Pluto,
+};
 
-import { calculatePerspectiveCameraFov } from '@/utils/math'
+import { calculatePerspectiveCameraFov } from "@/utils/math";
 const radius = 1;
 const scale = 2;
 const CameraToCenterDistance = 3;
 const CameraFov = calculatePerspectiveCameraFov(radius, CameraToCenterDistance, scale);
 const RatioOfRotationPeriod = 60 * 60;
 const options = {
-    Sun: {
-        radius,
-    },
-    Mercury: {
-        radius,
-        rotationPeriod: 1407.6 * RatioOfRotationPeriod,
-        obliquity: 0.034,
-    },
-    Venus: {
-        radius,
-        rotationPeriod: -5832.5 * RatioOfRotationPeriod,
-        obliquity: 177.4,
-    },
-    Earth: {
-        radius,
-        rotationPeriod: 23.9 * RatioOfRotationPeriod,
-        obliquity: 23.4,
-    },
-    Moon: {
-        radius,
-        rotationPeriod: 655.7 * RatioOfRotationPeriod,
-        obliquity: 6.7,
-    },
-    Mars: {
-        radius,
-        rotationPeriod: 24.6 * RatioOfRotationPeriod,
-        obliquity: 25.2,
-    },
-    Jupiter: {
-        radius,
-        rotationPeriod: 9.9 * RatioOfRotationPeriod,
-        obliquity: 3.1,
-    },
-    Saturn: {
-        radius,
-        rotationPeriod: 10.7 * RatioOfRotationPeriod,
-        obliquity: 26.7,
-    },
-    Uranus: {
-        radius,
-        rotationPeriod: -17.2 * RatioOfRotationPeriod,
-        obliquity: 97.8,
-    },
-    Neptune: {
-        radius,
-        rotationPeriod: 16.1 * RatioOfRotationPeriod,
-        obliquity: 28.3,
-    },
-    Pluto: {
-        radius,
-        rotationPeriod: -153.3 * RatioOfRotationPeriod,
-        obliquity: 122.5,
-    },
-}
+  Sun: {
+    radius,
+  },
+  Mercury: {
+    radius,
+    rotationPeriod: 1407.6 * RatioOfRotationPeriod,
+    obliquity: 0.034,
+  },
+  Venus: {
+    radius,
+    rotationPeriod: -5832.5 * RatioOfRotationPeriod,
+    obliquity: 177.4,
+  },
+  Earth: {
+    radius,
+    rotationPeriod: 23.9 * RatioOfRotationPeriod,
+    obliquity: 23.4,
+  },
+  Moon: {
+    radius,
+    rotationPeriod: 655.7 * RatioOfRotationPeriod,
+    obliquity: 6.7,
+  },
+  Mars: {
+    radius,
+    rotationPeriod: 24.6 * RatioOfRotationPeriod,
+    obliquity: 25.2,
+  },
+  Jupiter: {
+    radius,
+    rotationPeriod: 9.9 * RatioOfRotationPeriod,
+    obliquity: 3.1,
+  },
+  Saturn: {
+    radius,
+    rotationPeriod: 10.7 * RatioOfRotationPeriod,
+    obliquity: 26.7,
+  },
+  Uranus: {
+    radius,
+    rotationPeriod: -17.2 * RatioOfRotationPeriod,
+    obliquity: 97.8,
+  },
+  Neptune: {
+    radius,
+    rotationPeriod: 16.1 * RatioOfRotationPeriod,
+    obliquity: 28.3,
+  },
+  Pluto: {
+    radius,
+    rotationPeriod: -153.3 * RatioOfRotationPeriod,
+    obliquity: 122.5,
+  },
+};
 
-const ChinaSynchronousMoonVector = new THREE.Vector3(0.2931436949654428, 1.6525710207101858, -2.4865791351997784).normalize();
+const ChinaSynchronousMoonVector = new THREE.Vector3(
+  0.2931436949654428,
+  1.6525710207101858,
+  -2.4865791351997784,
+).normalize();
 export default {
-    perspectiveCameraParams: {
-        fov: CameraFov,
-        near: 1,
-        far: 10,
-    },
-    cameraPosition: new THREE.Vector3(0, 0, CameraToCenterDistance),
-    lookAtPosition: new THREE.Vector3(0, 0, 0),
+  perspectiveCameraParams: {
+    fov: CameraFov,
+    near: 1,
+    far: 10,
+  },
+  cameraPosition: new THREE.Vector3(0, 0, CameraToCenterDistance),
+  lookAtPosition: new THREE.Vector3(0, 0, 0),
 
-    Planets,
-    options,
+  Planets,
+  options,
 
-    ChinaSynchronousMoonVector,
+  ChinaSynchronousMoonVector,
 
-    descriptions: PlanetDescriptions,
-}
+  descriptions: PlanetDescriptions,
+};

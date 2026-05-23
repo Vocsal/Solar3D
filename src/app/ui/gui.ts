@@ -10,9 +10,6 @@ interface ControlsSwitchOptions {
 export const createControlsSwitchPanel = (options: ControlsSwitchOptions): GUI => {
   const { target, controlsList, onChange } = options;
   const gui = new GUI({ width: 150, title: "控制" });
-  gui
-    .add(target, "controlsType", Object.values(controlsList))
-    .name("控制器")
-    .onChange(onChange);
+  gui.add(target, "controlsType", Object.values(controlsList)).name("控制器").onChange(onChange);
   return gui;
 };

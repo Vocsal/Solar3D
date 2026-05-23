@@ -1,8 +1,5 @@
 import * as THREE from "three";
-import {
-  TextGeometry,
-  type TextGeometryParameters,
-} from "three/addons/geometries/TextGeometry.js";
+import { TextGeometry, type TextGeometryParameters } from "three/addons/geometries/TextGeometry.js";
 
 export const createText = (
   text: string,

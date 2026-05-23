@@ -2,13 +2,19 @@ import * as THREE from "three";
 import { calculatePerspectiveCameraFov } from "@/utils/math";
 import { scale } from "./scale";
 
-const { SunRadius, EarthRadius, SunScale, EarthScale, EarthToSunDistance, perspectiveCameraParamsFar } = scale;
+const {
+  SunRadius,
+  EarthRadius,
+  SunScale,
+  EarthScale,
+  EarthToSunDistance,
+  perspectiveCameraParamsFar,
+} = scale;
 
 // 需要保持 EarthScale / SunScale < SunRadius / EarthRadius
 // 这样 CameraToCenterDistance 和 CameraFov 才能为正值,才能正常看得见
 const CameraToCenterDistance =
-  (SunRadius * SunScale * EarthToSunDistance) /
-  (SunRadius * SunScale - EarthRadius * EarthScale);
+  (SunRadius * SunScale * EarthToSunDistance) / (SunRadius * SunScale - EarthRadius * EarthScale);
 const CameraFov = calculatePerspectiveCameraFov(SunRadius, CameraToCenterDistance, SunScale);
 
 const CameraNormalizeVector = new THREE.Vector3(0, 920, 5439).normalize();

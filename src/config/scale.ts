@@ -111,26 +111,20 @@ const scales: Record<ScaleType, ScaleConfig> = {
     PlutoRadius: (RealPlutoRadius / RealEarthRadius) * compareRadiusScale,
     MercuryToSunDistance:
       (RealMercuryToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    VenusToSunDistance:
-      (RealVenusToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    EarthToSunDistance:
-      (RealEarthToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
+    VenusToSunDistance: (RealVenusToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
+    EarthToSunDistance: (RealEarthToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
     MoonToEarthDistance:
       (RealMoonToEarthDistance / RealEarthToSunDistance) *
       compareDistanceScale *
       compareMoonToEarthDistanceScale,
-    MarsToSunDistance:
-      (RealMarsToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
+    MarsToSunDistance: (RealMarsToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
     JupiterToSunDistance:
       (RealJupiterToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    SaturnToSunDistance:
-      (RealSaturnToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    UranusToSunDistance:
-      (RealUranusToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
+    SaturnToSunDistance: (RealSaturnToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
+    UranusToSunDistance: (RealUranusToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
     NeptuneToSunDistance:
       (RealNeptuneToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    PlutoToSunDistance:
-      (RealPlutoToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
+    PlutoToSunDistance: (RealPlutoToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
   },
   test: {
     trackWidth: 100,

@@ -1,8 +1,4 @@
-import * as THREE from 'three';
-
-export function typeOf(val: any): string {
-    return Object.prototype.toString.call(val).slice(8, -1).toLowerCase();
-}
+import * as THREE from "three";
 
 /**
  * @description 将弧度转换为角度
@@ -10,11 +6,11 @@ export function typeOf(val: any): string {
  * @returns 角度
  */
 export function rad2deg(rad: number): number {
-    return (rad * 180.0) / Math.PI;
+  return (rad * 180.0) / Math.PI;
 }
 
 export function deg2rad(deg: number): number {
-    return deg / 180.0 * Math.PI;
+  return (deg / 180.0) * Math.PI;
 }
 
 /**
@@ -24,9 +20,9 @@ export function deg2rad(deg: number): number {
  * @returns 弧度
  */
 export function calculateOrbitRad(period: number, timeStamp: number): number {
-    if(!period) return 0;
-    const sign = period > 0 ? 1 : -1;
-    return timeStamp % period / period * Math.PI * 2 * sign;
+  if (!period) return 0;
+  const sign = period > 0 ? 1 : -1;
+  return ((timeStamp % period) / period) * Math.PI * 2 * sign;
 }
 
 /**
@@ -34,8 +30,12 @@ export function calculateOrbitRad(period: number, timeStamp: number): number {
  * @param radius 物体半径
  * @param distance 照相机距离
  */
-export function calculatePerspectiveCameraFov(radius: number, distance: number, scale: number = 1): number {
-    return Math.atan(radius * scale / distance) / Math.PI * 180 * 2;
+export function calculatePerspectiveCameraFov(
+  radius: number,
+  distance: number,
+  scale: number = 1,
+): number {
+  return (Math.atan((radius * scale) / distance) / Math.PI) * 180 * 2;
 }
 
 /**
@@ -44,7 +44,11 @@ export function calculatePerspectiveCameraFov(radius: number, distance: number, 
  * @returns 转轴标准化向量，相对于Z轴
  */
 export function getNormalizedVectorFromObliquity(obliquity: number): THREE.Vector3 {
-    return new THREE.Vector3(Math.sin(deg2rad(obliquity)), Math.cos(deg2rad(obliquity)), 0).normalize();
+  return new THREE.Vector3(
+    Math.sin(deg2rad(obliquity)),
+    Math.cos(deg2rad(obliquity)),
+    0,
+  ).normalize();
 }
 
 /**
@@ -53,7 +57,11 @@ export function getNormalizedVectorFromObliquity(obliquity: number): THREE.Vecto
  * @return 旋转轴向量
  */
 export function getNormalizedVectorFromInclination(inclination: number): THREE.Vector3 {
-    return new THREE.Vector3(Math.sin(deg2rad(inclination)), -1 * Math.cos(deg2rad(inclination)), 0).normalize();
+  return new THREE.Vector3(
+    Math.sin(deg2rad(inclination)),
+    -1 * Math.cos(deg2rad(inclination)),
+    0,
+  ).normalize();
 }
 
 /**
@@ -63,23 +71,28 @@ export function getNormalizedVectorFromInclination(inclination: number): THREE.V
  * @param theta 旋转弧度
  * @return 位置
  */
-export function getOrbitalPosition(axis: THREE.Vector3, startPosition: THREE.Vector3, theta: number): THREE.Vector3 {
-    const { x: vx, y: vy, z: vz} = axis;
-    const { x: sx, y: sy, z: sz } = startPosition;
-    const sinT = Math.sin(theta), cosT = Math.cos(theta);
+export function getOrbitalPosition(
+  axis: THREE.Vector3,
+  startPosition: THREE.Vector3,
+  theta: number,
+): THREE.Vector3 {
+  const { x: vx, y: vy, z: vz } = axis;
+  const { x: sx, y: sy, z: sz } = startPosition;
+  const sinT = Math.sin(theta),
+    cosT = Math.cos(theta);
 
-    const ex =
-        ( vx * vx * ( 1 - cosT ) + cosT ) * sx +
-        ( vx * vy * ( 1 - cosT ) - vz * sinT ) * sy +
-        ( vx * vz * ( 1 - cosT ) + vy * sinT ) * sz;
-    const ey =
-        ( vx * vy * ( 1 - cosT ) + vz * sinT ) * sx +
-        ( vy * vy * ( 1 - cosT ) + cosT ) * sy +
-        ( vy * vz * ( 1 - cosT ) - vx * sinT ) * sz;
-    const ez =
-        ( vx * vz * ( 1 - cosT ) - vy * sinT ) * sx
-        + ( vy * vz * ( 1 - cosT ) + vx * sinT ) * sy +
-        + ( vz * vz * ( 1 - cosT ) + cosT ) * sz;
+  const ex =
+    (vx * vx * (1 - cosT) + cosT) * sx +
+    (vx * vy * (1 - cosT) - vz * sinT) * sy +
+    (vx * vz * (1 - cosT) + vy * sinT) * sz;
+  const ey =
+    (vx * vy * (1 - cosT) + vz * sinT) * sx +
+    (vy * vy * (1 - cosT) + cosT) * sy +
+    (vy * vz * (1 - cosT) - vx * sinT) * sz;
+  const ez =
+    (vx * vz * (1 - cosT) - vy * sinT) * sx +
+    (vy * vz * (1 - cosT) + vx * sinT) * sy +
+    +(vz * vz * (1 - cosT) + cosT) * sz;
 
-    return new THREE.Vector3(ex, ey, ez);
+  return new THREE.Vector3(ex, ey, ez);
 }

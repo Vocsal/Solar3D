@@ -1,5 +1,5 @@
 dist
 node_modules
-docs/baseline
+docs
 src/assets
 pnpm-lock.yaml

@@ -32,7 +32,7 @@ import Pluto from "@/planets/Pluto";
 import Panel from "@/ui/Panel";
 import Notify from "@/ui/Notify";
 
-import type { PlanetName, PlanetParams } from "@/types/planet";
+import type { PlanetName } from "@/types/planet";
 
 export default class Solar extends Base {
   sun!: Sun;
@@ -186,9 +186,7 @@ export default class Solar extends Base {
 
   setPeriod(scale: number = 1): void {
     this.planets.forEach((planet) => {
-      const { orbitalPeriod, rotationPeriod } = Config.planets[
-        planet.name
-      ] as PlanetParams;
+      const { orbitalPeriod, rotationPeriod } = Config.planets[planet.name];
       planet.setPeriod({
         orbitalPeriod: orbitalPeriod! * scale,
         rotationPeriod: rotationPeriod! * scale,

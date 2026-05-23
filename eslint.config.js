@@ -44,6 +44,13 @@ export default tseslint.config(
       ],
       "@typescript-eslint/no-explicit-any": "warn",
       "no-console": ["warn", { allow: ["warn", "error"] }],
+
+      // 项目大量使用 `condition && sideEffect()` 风格简化条件副作用,
+      // 这是有意的代码惯例。短路与三元为合理表达式,不视为错误。
+      "@typescript-eslint/no-unused-expressions": [
+        "error",
+        { allowShortCircuit: true, allowTernary: true },
+      ],
     },
   },
 

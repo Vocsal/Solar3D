@@ -10,12 +10,7 @@ import {
   ChinaSynchronousMoonVector,
 } from "./camera";
 import { planets, EarthToSunDistance } from "./planets";
-import {
-  controlsList,
-  defaultControls,
-  periodScale,
-  periodScaleGenerator,
-} from "./controls";
+import { controlsList, defaultControls, periodScale, periodScaleGenerator } from "./controls";
 
 export {
   perspectiveCameraParams,
