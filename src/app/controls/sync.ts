@@ -1,19 +1,20 @@
 import type * as THREE from "three";
-import type Earth from "@/planets/Earth";
+import type Planet from "@/planets/Planet";
 
-// 地球同步卫星视角:把相机贴到 earth 的同步卫星位置,持续看向 earth
-export const updateSynchronousMoonOfEarth = (
+// 同步卫星视角:把相机贴到 target 的同步卫星位置,持续看向 target。
+// target 接受任意 Planet 子类(主页用 Earth,planet example 用任意行星)。
+export const updateSynchronousMoon = (
   camera: THREE.PerspectiveCamera,
-  earth: Earth,
+  target: Planet,
   syncMoonVector: THREE.Vector3,
-  earthRadius: number,
+  targetRadius: number,
 ): void => {
-  const earthPosition = earth.getPosition();
-  const synchronousMoonPosition = earth.getSynchronousMoonPosition(
+  const targetPosition = target.getPosition();
+  const synchronousMoonPosition = target.getSynchronousMoonPosition(
     syncMoonVector.clone(),
-    earthRadius * 3,
+    targetRadius * 3,
   );
   camera.position.copy(synchronousMoonPosition);
-  camera.lookAt(earthPosition);
+  camera.lookAt(targetPosition);
   camera.updateProjectionMatrix();
 };

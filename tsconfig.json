@@ -22,8 +22,7 @@
     "noEmit": true,
 
     "paths": {
-      "@/*": ["./src/*"],
-      "src/*": ["./src/*"]
+      "@/*": ["./src/*"]
     },
 
     "types": ["vite/client", "node"]

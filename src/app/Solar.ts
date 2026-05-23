@@ -8,7 +8,7 @@ import Config from "@/config";
 import {
   createOrbitControls,
   createFlyControls,
-  updateSynchronousMoonOfEarth,
+  updateSynchronousMoon,
 } from "@/app/controls";
 import { setupPlanetRaycast } from "@/app/interactions/raycast";
 import { createControlsSwitchPanel } from "@/app/ui/gui";
@@ -198,7 +198,7 @@ export default class Solar extends Base {
     if (this.controlsType === Config.controlsList.fly && this.flyControls) {
       this.flyControls.update(Controller.timeInterval);
     } else if (this.controlsType === Config.controlsList.sync) {
-      updateSynchronousMoonOfEarth(
+      updateSynchronousMoon(
         this.camera as THREE.PerspectiveCamera,
         this.earth,
         Config.ChinaSynchronousMoonVector,

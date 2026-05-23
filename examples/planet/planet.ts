@@ -2,6 +2,7 @@ import * as THREE from "three";
 import GUI from "lil-gui";
 import Base from "@/lib/three-base";
 import Controller from "@/app/Controller";
+import { updateSynchronousMoon } from "@/app/controls";
 import type Planet from "@/planets/Planet";
 import type { PlanetName } from "@/types/planet";
 import Panel from "@/ui/Panel";
@@ -90,18 +91,6 @@ export default class PlanetSystem extends Base {
     this.controls && this.controls.reset();
   }
 
-  updateSynchronousMoonOfEarth(): void {
-    const planetPosition = this.planet.getPosition();
-    const synchronousMoonPosition = this.planet.getSynchronousMoonPosition(
-      Config.ChinaSynchronousMoonVector.clone(),
-      Config.options.Earth.radius * 3,
-    );
-    const camera = this.camera as THREE.PerspectiveCamera;
-    camera.position.copy(synchronousMoonPosition);
-    camera.lookAt(planetPosition);
-    camera.updateProjectionMatrix(); // 相机属性改变后，调用此方法对属性的更改生效
-  }
-
   createSelectPanel(): void {
     const gui = new GUI({
       width: 150,
@@ -125,6 +114,13 @@ export default class PlanetSystem extends Base {
     if (!this.updating) return;
     Controller.update();
     this.planet.run();
-    this.controlsType === ControlsList.sync && this.updateSynchronousMoonOfEarth();
+    if (this.controlsType === ControlsList.sync) {
+      updateSynchronousMoon(
+        this.camera as THREE.PerspectiveCamera,
+        this.planet,
+        Config.ChinaSynchronousMoonVector,
+        Config.options.Earth.radius,
+      );
+    }
   }
 }

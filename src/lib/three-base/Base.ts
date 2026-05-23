@@ -7,7 +7,6 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { type EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import Stats from "three/addons/libs/stats.module.js";
 import { rad2deg } from "@/utils/math";
 import type { MeshObject } from "@/types/mesh";
@@ -55,13 +54,7 @@ export default class Base {
   rendererParams!: RendererParams;
   renderer!: THREE.WebGLRenderer;
   controls!: OrbitControls;
-  raycaster!: THREE.Raycaster;
-  sound!: THREE.Audio;
   stats!: Stats;
-  composer!: EffectComposer;
-  shaderMaterial!: THREE.ShaderMaterial;
-  mousePos!: THREE.Vector2;
-  mouseSpeed!: number;
 
   constructor(sel: string, debug = false) {
     this.debug = debug;
@@ -87,8 +80,6 @@ export default class Base {
         antialias: true,
       },
     };
-    this.mousePos = new THREE.Vector2(0, 0);
-    this.mouseSpeed = 0;
   }
 
   init() {
@@ -217,32 +208,25 @@ export default class Base {
 
   onResize() {
     window.addEventListener("resize", () => {
-      if (this.shaderMaterial) {
-        const uResolution = this.shaderMaterial.uniforms.uResolution.value as THREE.Vector2;
-        uResolution.x = window.innerWidth;
-        uResolution.y = window.innerHeight;
-        this.renderer.setSize(window.innerWidth, window.innerHeight);
-      } else {
-        if (this.camera instanceof THREE.PerspectiveCamera) {
-          const aspect = calcAspect(this.container!);
-          const camera = this.camera;
-          camera.aspect = aspect;
-          camera.updateProjectionMatrix();
-        } else if (this.camera instanceof THREE.OrthographicCamera) {
-          this.updateOrthographicCameraParams();
-          const camera = this.camera;
-          // updateOrthographicCameraParams() 上一行刚填好 left/right/top/bottom
-          const { left, right, top, bottom, near, far } = this.orthographicCameraParams;
-          camera.left = left!;
-          camera.right = right!;
-          camera.top = top!;
-          camera.bottom = bottom!;
-          camera.near = near;
-          camera.far = far;
-          camera.updateProjectionMatrix();
-        }
-        this.renderer.setSize(this.container!.clientWidth, this.container!.clientHeight);
+      if (this.camera instanceof THREE.PerspectiveCamera) {
+        const aspect = calcAspect(this.container!);
+        const camera = this.camera;
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+      } else if (this.camera instanceof THREE.OrthographicCamera) {
+        this.updateOrthographicCameraParams();
+        const camera = this.camera;
+        // updateOrthographicCameraParams() 上一行刚填好 left/right/top/bottom
+        const { left, right, top, bottom, near, far } = this.orthographicCameraParams;
+        camera.left = left!;
+        camera.right = right!;
+        camera.top = top!;
+        camera.bottom = bottom!;
+        camera.near = near;
+        camera.far = far;
+        camera.updateProjectionMatrix();
       }
+      this.renderer.setSize(this.container!.clientWidth, this.container!.clientHeight);
     });
   }
 
@@ -260,11 +244,7 @@ export default class Base {
       if (this.stats) {
         this.stats.update();
       }
-      if (this.composer) {
-        this.composer.render();
-      } else {
-        this.renderer.render(this.scene, this.camera);
-      }
+      this.renderer.render(this.scene, this.camera);
     });
   }
 

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import GUI from "lil-gui";
 import Base from "@/lib/three-base";
 import Controller from "@/app/Controller";
+import { updateSynchronousMoon } from "@/app/controls";
 import Earth from "@/planets/Earth";
 import Moon from "@/planets/Moon";
 
@@ -67,23 +68,18 @@ export default class EarthSystem extends Base {
     }
   }
 
-  updateSynchronousMoonOfEarth(): void {
-    const earthPosition = this.earth.getPosition();
-    const synchronousMoonPosition = this.earth.getSynchronousMoonPosition(
-      Config.ChinaSynchronousMoonVector.clone(),
-      Config.options.Earth.radius * 3,
-    );
-    const camera = this.camera as THREE.PerspectiveCamera;
-    camera.position.copy(synchronousMoonPosition);
-    camera.lookAt(earthPosition);
-    camera.updateProjectionMatrix(); // 相机属性改变后，调用此方法对属性的更改生效
-  }
-
   override update(): void {
     Controller.update();
     this.earth.run();
     this.moon.run();
-    this.controlsType === ControlsList.sync && this.updateSynchronousMoonOfEarth();
+    if (this.controlsType === ControlsList.sync) {
+      updateSynchronousMoon(
+        this.camera as THREE.PerspectiveCamera,
+        this.earth,
+        Config.ChinaSynchronousMoonVector,
+        Config.options.Earth.radius,
+      );
+    }
   }
 
   createControlPanel(): void {
