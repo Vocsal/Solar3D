@@ -4,8 +4,8 @@ node_modules/
 # 构建产物
 dist/
 
-# 基线产物体积过大,不入库;基线说明 docs/baseline/BASELINE.md 仍保留
-docs/baseline/dist-*/
+# 基线截图与产物体积过大,且仅服务于重构期间的视觉/体积对照,完整不入库
+docs/baseline/
 
 # Claude Code 本机设置
 .claude/

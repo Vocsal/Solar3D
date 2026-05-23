@@ -4,8 +4,6 @@
 
 线上预览:<https://www.code01.cc/solar3d/>
 
-![home](docs/baseline/home.png)
-
 ## 技术栈
 
 - **Vite 8** + **TypeScript 6**(严格模式)
