@@ -10,7 +10,10 @@ import {
   createFlyControls,
   updateSynchronousMoon,
 } from "@/app/controls";
-import { setupPlanetRaycast } from "@/app/interactions/raycast";
+import {
+  setupPlanetRaycast,
+  type PlanetRaycastHandle,
+} from "@/app/interactions/raycast";
 import { createControlsSwitchPanel } from "@/app/ui/gui";
 
 import { createStars } from "@/scene/stars";
@@ -39,11 +42,13 @@ export default class Solar extends Base {
   earth!: Earth;
   planets: Array<Planet> = [];
   controlsType: string = Config.defaultControls;
-  flyControls!: FlyControls;
+  flyControls: FlyControls | undefined;
 
   updating: boolean = true;
 
   panel!: Panel;
+  // 持有 raycast handle 以便未来扩展重新 init / 切场景时调用 dispose
+  raycastHandle: PlanetRaycastHandle | undefined;
 
   constructor(sel: string, debug?: boolean) {
     super(sel, debug);
@@ -70,7 +75,7 @@ export default class Solar extends Base {
       background: "transparent",
       color: "rgba(255, 255, 255, 1)",
     });
-    setupPlanetRaycast({
+    this.raycastHandle = setupPlanetRaycast({
       camera: this.camera,
       scene: this.scene,
       panel: this.panel,
@@ -156,10 +161,10 @@ export default class Solar extends Base {
   }
 
   createControls(): void {
-    this.controls && this.controls.dispose();
-    this.controls = undefined!;
-    this.flyControls && this.flyControls.dispose();
-    this.flyControls = undefined!;
+    this.controls?.dispose();
+    this.controls = undefined;
+    this.flyControls?.dispose();
+    this.flyControls = undefined;
     if (this.controlsType === Config.controlsList.fly) {
       this.flyControls = createFlyControls(this.camera, this.renderer.domElement);
       this.resetCamera();

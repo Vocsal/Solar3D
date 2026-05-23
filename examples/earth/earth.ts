@@ -61,8 +61,8 @@ export default class EarthSystem extends Base {
   }
 
   createControls(): void {
-    this.controls && this.controls.dispose();
-    this.controls = undefined!;
+    this.controls?.dispose();
+    this.controls = undefined;
     if (this.controlsType === ControlsList.orbit) {
       this.createOrbitControls();
     }

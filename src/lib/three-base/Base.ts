@@ -53,7 +53,7 @@ export default class Base {
   lookAtPosition!: THREE.Vector3;
   rendererParams!: RendererParams;
   renderer!: THREE.WebGLRenderer;
-  controls!: OrbitControls;
+  controls: OrbitControls | undefined;
   stats!: Stats;
 
   constructor(sel: string, debug = false) {

@@ -14,6 +14,13 @@ interface SetupOptions {
   resolveDescription: (name: string) => PanelListValue[] | undefined;
 }
 
+export interface PlanetRaycastHandle {
+  raycaster: THREE.Raycaster;
+  mousePos: THREE.Vector2;
+  // 解绑 window 上注册的 click / touchstart 监听,避免重复 init 时事件累积
+  dispose: () => void;
+}
+
 // 注册全局 click/touchstart 监听,命中行星时填充 panel
 export const setupPlanetRaycast = ({
   camera,
@@ -21,7 +28,7 @@ export const setupPlanetRaycast = ({
   panel,
   isClickEnabled,
   resolveDescription,
-}: SetupOptions): { raycaster: THREE.Raycaster; mousePos: THREE.Vector2 } => {
+}: SetupOptions): PlanetRaycastHandle => {
   const raycaster = createRaycaster();
   const mousePos = new THREE.Vector2();
 
@@ -44,5 +51,13 @@ export const setupPlanetRaycast = ({
   window.addEventListener("click", callback);
   window.addEventListener("touchstart", callback);
 
-  return { raycaster, mousePos };
+  return {
+    raycaster,
+    mousePos,
+    dispose: () => {
+      window.removeEventListener("click", callback);
+      window.removeEventListener("touchstart", callback);
+      callback.cancel();
+    },
+  };
 };
