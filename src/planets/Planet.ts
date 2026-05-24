@@ -71,8 +71,10 @@ export default class Planet {
     const width =
       typeof this.trackWidth === "function" ? this.trackWidth(this.radius) : this.trackWidth;
     const distance = this.distance;
+    // 128 段对外圈轨道(Neptune/Pluto distance ~3000+)肉眼可见多边形分段。
+    // 提到 512 段后,周长 / 段数 ≈ 像素级,与基线"实线"观感一致。
     const track = new THREE.Mesh(
-      new THREE.RingGeometry(distance - width / 2, distance + width / 2, 128, 1),
+      new THREE.RingGeometry(distance - width / 2, distance + width / 2, 512, 1),
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         side: THREE.DoubleSide,

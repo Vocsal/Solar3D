@@ -51,7 +51,7 @@ export default class Solar extends Base {
   // 持有 raycast handle 以便未来扩展重新 init / 切场景时调用 dispose
   raycastHandle: PlanetRaycastHandle | undefined;
   // bloom 参数,与 lil-gui 双向绑定;onChange 中直接写回 bloomPass.* 实时生效
-  bloomParams = { strength: 0.6, radius: 0.4, threshold: 0.85 };
+  bloomParams = { strength: 0.3, radius: 0.4, threshold: 0.85 };
   bloomPass: UnrealBloomPass | undefined;
 
   constructor(sel: string, debug?: boolean) {

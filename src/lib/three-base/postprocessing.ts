@@ -23,7 +23,7 @@ export function createBloomComposer(
   composer.addPass(new RenderPass(scene, camera));
   const bloomPass = new UnrealBloomPass(
     size,
-    options.strength ?? 0.6,
+    options.strength ?? 0.3,
     options.radius ?? 0.4,
     options.threshold ?? 0.85,
   );
