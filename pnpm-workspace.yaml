@@ -1,4 +1,5 @@
 allowBuilds:
   '@parcel/watcher': false
+  sharp: true
 minimumReleaseAgeExclude:
   - sass@1.100.0

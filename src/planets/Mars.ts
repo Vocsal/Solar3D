@@ -2,8 +2,8 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import MarsMap from "@/assets/textures/mars/mars_1k_color.jpg";
-import MarsNormalMap from "@/assets/textures/mars/mars_1k_topo.jpg";
+import MarsMap from "@/assets/textures/mars/mars_1k_color.webp";
+import MarsNormalMap from "@/assets/textures/mars/mars_1k_topo.webp";
 
 const Name = "Mars";
 export default class Mars extends Planet {

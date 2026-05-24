@@ -2,10 +2,10 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import EarthMap from "@/assets/textures/earth/earth_atmos_2048.jpg";
-import EarthSpecularMap from "@/assets/textures/earth/earth_specular_2048.jpg";
-import EarthNormalMap from "@/assets/textures/earth/earth_normal_2048.jpg";
-import EarthCloundsMap from "@/assets/textures/earth/earth_clouds_1024.png";
+import EarthMap from "@/assets/textures/earth/earth_atmos_2048.webp";
+import EarthSpecularMap from "@/assets/textures/earth/earth_specular_2048.webp";
+import EarthNormalMap from "@/assets/textures/earth/earth_normal_2048.webp";
+import EarthCloundsMap from "@/assets/textures/earth/earth_clouds_1024.webp";
 
 const Name = "Earth";
 

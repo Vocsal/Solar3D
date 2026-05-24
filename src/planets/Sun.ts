@@ -2,7 +2,7 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import SunMap from "@/assets/textures/sun/2k_sun.jpg";
+import SunMap from "@/assets/textures/sun/2k_sun.webp";
 
 const Name = "Sun";
 export default class Sun extends Planet {

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import mercuryMap from "@/assets/textures/mercury/mercury_1024.jpg";
+import mercuryMap from "@/assets/textures/mercury/mercury_1024.webp";
 
 const Name = "Mercury";
 export default class Mercury extends Planet {

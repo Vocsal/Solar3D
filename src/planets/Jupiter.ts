@@ -2,7 +2,7 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import JupiterMap from "@/assets/textures/jupiter/jupitermap.jpg";
+import JupiterMap from "@/assets/textures/jupiter/jupitermap.webp";
 
 const Name = "Jupiter";
 export default class Jupiter extends Planet {

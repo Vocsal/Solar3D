@@ -2,8 +2,8 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import MoonMap from "@/assets/textures/moon/moon_map_1024.jpg";
-import MoonNormalMap from "@/assets/textures/moon/moon-normal.jpg";
+import MoonMap from "@/assets/textures/moon/moon_map_1024.webp";
+import MoonNormalMap from "@/assets/textures/moon/moon-normal.webp";
 
 const Name = "Moon";
 export default class Moon extends Planet {

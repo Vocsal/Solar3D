@@ -2,8 +2,8 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import PlutoMap from "@/assets/textures/pluto/plutomap1k.jpg";
-import PlutoBumpMap from "@/assets/textures/pluto/plutobump1k.jpg";
+import PlutoMap from "@/assets/textures/pluto/plutomap1k.webp";
+import PlutoBumpMap from "@/assets/textures/pluto/plutobump1k.webp";
 
 const Name = "Pluto";
 export default class Pluto extends Planet {

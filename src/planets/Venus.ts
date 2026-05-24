@@ -2,8 +2,8 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import VenusMap from "@/assets/textures/venus/venusmap.jpg";
-import VenusBumpMap from "@/assets/textures/venus/venusbump.jpg";
+import VenusMap from "@/assets/textures/venus/venusmap.webp";
+import VenusBumpMap from "@/assets/textures/venus/venusbump.webp";
 
 const Name = "Venus";
 export default class Venus extends Planet {

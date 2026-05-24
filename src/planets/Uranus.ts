@@ -2,7 +2,7 @@ import * as THREE from "three";
 import Planet from "./Planet";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
-import UranusMap from "@/assets/textures/uranus/2k_uranus.jpg";
+import UranusMap from "@/assets/textures/uranus/2k_uranus.webp";
 
 const Name = "Uranus";
 export default class Uranus extends Planet {
