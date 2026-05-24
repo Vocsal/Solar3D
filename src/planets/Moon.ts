@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Planet from "./Planet";
+import { loadColorTexture } from "@/lib/three-base";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
 import MoonMap from "@/assets/textures/moon/moon_map_1024.webp";
@@ -18,7 +19,7 @@ export default class Moon extends Planet {
     const material = new THREE.MeshPhongMaterial({
       specular: 0x333333,
       shininess: 15,
-      map: textureLoader.load(MoonMap),
+      map: loadColorTexture(textureLoader, MoonMap),
       normalMap: textureLoader.load(MoonNormalMap),
       normalScale: new THREE.Vector2(0.85, -0.85),
     });

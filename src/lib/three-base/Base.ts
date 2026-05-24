@@ -11,10 +11,9 @@ import Stats from "three/addons/libs/stats.module.js";
 import { rad2deg } from "@/utils/math";
 import type { MeshObject } from "@/types/mesh";
 
-// r152+ 默认开启 ColorManagement,会把材质 color/无 colorSpace 标注的贴图
-// 自动按 SRGB→Linear 转换,导致与 r128 基线相比画面整体偏暗。本项目所有贴图
-// 在 r128 时代按"线性数据"使用,这里关闭以完整还原原视觉。
-THREE.ColorManagement.enabled = false;
+// P1-B 起开启 r155+ 的 ColorManagement(默认 true,这里不再显式关闭)
+// 配套要求:颜色贴图必须用 @/lib/three-base 的 loadColorTexture 加载(标注 SRGB),
+// 数据贴图(normal/bump/specular 等)保持 LinearSRGB 默认。
 
 // 计算 dom 元素的宽高比例
 const calcAspect = (el: HTMLElement) => el.clientWidth / el.clientHeight;

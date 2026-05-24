@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Planet from "./Planet";
+import { loadColorTexture } from "@/lib/three-base";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
 import PlutoMap from "@/assets/textures/pluto/plutomap1k.webp";
@@ -18,7 +19,7 @@ export default class Pluto extends Planet {
     const meterial = new THREE.MeshPhongMaterial({
       specular: 0x333333,
       shininess: 15,
-      map: textureLoader.load(PlutoMap),
+      map: loadColorTexture(textureLoader, PlutoMap),
       bumpMap: textureLoader.load(PlutoBumpMap),
     });
     this.mesh = new THREE.Mesh(sphere, meterial);

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Planet from "./Planet";
+import { loadColorTexture } from "@/lib/three-base";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
 import VenusMap from "@/assets/textures/venus/venusmap.webp";
@@ -18,7 +19,7 @@ export default class Venus extends Planet {
     const meterial = new THREE.MeshPhongMaterial({
       specular: 0x333333,
       shininess: 15,
-      map: textureLoader.load(VenusMap),
+      map: loadColorTexture(textureLoader, VenusMap),
       bumpMap: textureLoader.load(VenusBumpMap),
     });
     this.mesh = new THREE.Mesh(sphere, meterial);

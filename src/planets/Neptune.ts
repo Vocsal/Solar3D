@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Planet from "./Planet";
+import { loadColorTexture } from "@/lib/three-base";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
 import NeptuneMap from "@/assets/textures/neptune/neptunemap.webp";
@@ -17,7 +18,7 @@ export default class Neptune extends Planet {
     const meterial = new THREE.MeshPhongMaterial({
       specular: 0x333333,
       shininess: 15,
-      map: textureLoader.load(NeptuneMap),
+      map: loadColorTexture(textureLoader, NeptuneMap),
     });
     this.mesh = new THREE.Mesh(sphere, meterial);
     this.mesh.name = Name;

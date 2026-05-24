@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Planet from "./Planet";
+import { loadColorTexture } from "@/lib/three-base";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
 import SunMap from "@/assets/textures/sun/2k_sun.webp";
@@ -15,9 +16,9 @@ export default class Sun extends Planet {
     const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
     const textureLoader = new THREE.TextureLoader();
     const meterial = new THREE.MeshPhongMaterial({
-      map: textureLoader.load(SunMap),
+      map: loadColorTexture(textureLoader, SunMap),
       emissive: 0xffffff,
-      emissiveMap: textureLoader.load(SunMap),
+      emissiveMap: loadColorTexture(textureLoader, SunMap),
       side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(sphere, meterial);

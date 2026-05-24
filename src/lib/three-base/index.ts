@@ -13,7 +13,7 @@ export {
   trackMouseSpeed,
 } from "./interactions";
 
-export { loadGLTFModel, loadFBXModel, loadFont } from "./loaders";
+export { loadGLTFModel, loadFBXModel, loadFont, loadColorTexture } from "./loaders";
 export { createAudioSource, loadAudio } from "./audio";
 export { createText } from "./text";
 export { enableShadow, usePCFSoftShadowMap, useVSMShadowMap } from "./shadow";

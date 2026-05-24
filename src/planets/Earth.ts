@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import Planet from "./Planet";
+import { loadColorTexture } from "@/lib/three-base";
 import type { PlanetName, PlanetParams } from "@/types/planet";
 
 import EarthMap from "@/assets/textures/earth/earth_atmos_2048.webp";
@@ -27,7 +28,7 @@ export default class Earth extends Planet {
     const meterial = new THREE.MeshPhongMaterial({
       specular: 0x333333,
       shininess: 15,
-      map: textureLoader.load(EarthMap),
+      map: loadColorTexture(textureLoader, EarthMap),
       specularMap: textureLoader.load(EarthSpecularMap),
       normalMap: textureLoader.load(EarthNormalMap),
       normalScale: new THREE.Vector2(0.85, -0.85),
@@ -46,7 +47,7 @@ export default class Earth extends Planet {
     const sphere = new THREE.SphereGeometry(this.radius, 100, 100);
     const textureLoader = new THREE.TextureLoader();
     const materialClouds = new THREE.MeshLambertMaterial({
-      map: textureLoader.load(EarthCloundsMap),
+      map: loadColorTexture(textureLoader, EarthCloundsMap),
       transparent: true,
     });
     const meshClouds = new THREE.Mesh(sphere, materialClouds);
