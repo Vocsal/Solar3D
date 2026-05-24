@@ -55,6 +55,8 @@ export default class Base {
   renderer!: THREE.WebGLRenderer;
   controls: OrbitControls | undefined;
   stats!: Stats;
+  // 可选的后处理 composer。子类在 init() 末尾按需赋值后,setLoop 会优先走 composer。
+  composer?: { render: () => void; setSize: (w: number, h: number) => void };
 
   constructor(sel: string, debug = false) {
     this.debug = debug;
@@ -72,9 +74,9 @@ export default class Base {
     this.cameraPosition = new THREE.Vector3(0, 3, 10);
     this.lookAtPosition = new THREE.Vector3(0, 0, 0);
     this.rendererParams = {
-      // r152+ 默认 SRGBColorSpace,这里显式保留为 LinearSRGBColorSpace,
-      // 与 r128 时代 LinearEncoding + outputEncoding 的渲染结果对齐,避免基线视觉漂移
-      outputColorSpace: THREE.LinearSRGBColorSpace,
+      // r152+ 默认 SRGBColorSpace。本项目自 P1-B 起切到 SRGB 以与 UnrealBloom
+      // 的 OutputPass 协同(OutputPass 内部强制输出 SRGB)。视觉基线随之刷新。
+      outputColorSpace: THREE.SRGBColorSpace,
       config: {
         alpha: true,
         antialias: true,
@@ -227,6 +229,7 @@ export default class Base {
         camera.updateProjectionMatrix();
       }
       this.renderer.setSize(this.container!.clientWidth, this.container!.clientHeight);
+      this.composer?.setSize(this.container!.clientWidth, this.container!.clientHeight);
     });
   }
 
@@ -244,7 +247,12 @@ export default class Base {
       if (this.stats) {
         this.stats.update();
       }
-      this.renderer.render(this.scene, this.camera);
+      // 通过 this.composer 属性读取(而非闭包局部),保证子类在 init() 末尾后赋值也能生效
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
     });
   }
 

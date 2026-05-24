@@ -1,7 +1,8 @@
 import type * as THREE from "three";
 import type { FlyControls } from "three/addons/controls/FlyControls.js";
 
-import Base from "@/lib/three-base";
+import Base, { createBloomComposer } from "@/lib/three-base";
+import type { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import Controller from "@/app/Controller";
 import Config from "@/config";
 
@@ -14,7 +15,7 @@ import {
   setupPlanetRaycast,
   type PlanetRaycastHandle,
 } from "@/app/interactions/raycast";
-import { createControlsSwitchPanel } from "@/app/ui/gui";
+import { createControlsSwitchPanel, createBloomFolder } from "@/app/ui/gui";
 
 import { createStars } from "@/scene/stars";
 import { createSolarLights } from "@/scene/lights";
@@ -49,6 +50,9 @@ export default class Solar extends Base {
   panel!: Panel;
   // 持有 raycast handle 以便未来扩展重新 init / 切场景时调用 dispose
   raycastHandle: PlanetRaycastHandle | undefined;
+  // bloom 参数,与 lil-gui 双向绑定;onChange 中直接写回 bloomPass.* 实时生效
+  bloomParams = { strength: 0.6, radius: 0.4, threshold: 0.85 };
+  bloomPass: UnrealBloomPass | undefined;
 
   constructor(sel: string, debug?: boolean) {
     super(sel, debug);
@@ -86,6 +90,28 @@ export default class Solar extends Base {
         Object.keys(Config.planets).includes(name)
           ? Config.descriptions[name as PlanetName]
           : undefined,
+    });
+    this.setupBloom();
+  }
+
+  setupBloom(): void {
+    const composer = createBloomComposer(
+      this.renderer,
+      this.scene,
+      this.camera,
+      this.bloomParams,
+    );
+    this.composer = composer;
+    // 第二个 pass 即 UnrealBloomPass(见 createBloomComposer 顺序:Render → Bloom → Output)
+    this.bloomPass = composer.passes[1] as UnrealBloomPass;
+    createBloomFolder({
+      params: this.bloomParams,
+      onChange: () => {
+        if (!this.bloomPass) return;
+        this.bloomPass.strength = this.bloomParams.strength;
+        this.bloomPass.radius = this.bloomParams.radius;
+        this.bloomPass.threshold = this.bloomParams.threshold;
+      },
     });
   }
 

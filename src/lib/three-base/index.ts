@@ -18,3 +18,9 @@ export { createAudioSource, loadAudio } from "./audio";
 export { createText } from "./text";
 export { enableShadow, usePCFSoftShadowMap, useVSMShadowMap } from "./shadow";
 export { getBaryCoord } from "./geometry-utils";
+export {
+  createBloomComposer,
+  type BloomOptions,
+  EffectComposer,
+  UnrealBloomPass,
+} from "./postprocessing";
