@@ -1,4 +1,5 @@
 import "@/styles/notify.scss";
+import { t } from "@/i18n";
 
 // 自封装的极简 Toast,替换 @ppzp/noty。API 与原 Notify 静态方法保持一致,
 // 不需要调用方改动。同时容器结构(.solar-notify > .solar-notify-item)与
@@ -50,23 +51,23 @@ function info(text: string, duration = DEFAULT_DURATION): NotifyHandle {
 
 export default class Notify {
   static introController(): NotifyHandle {
-    return info("切换使用不同控制器");
+    return info(t("notify.introController"));
   }
 
   static initoOritController(): NotifyHandle {
-    return info("轨道控制器：通过鼠标拖拽查看不同角度");
+    return info(t("notify.initoOritController"));
   }
 
   static introFlyController(): NotifyHandle {
-    return info("飞行控制器：通过键盘W/S/A/D和鼠标进行飞行");
+    return info(t("notify.introFlyController"));
   }
 
   static introSyncController(): NotifyHandle {
-    return info("地球同步卫星：体验不一样的视角");
+    return info(t("notify.introSyncController"));
   }
 
   static introPlanetClick(): NotifyHandle {
-    return info("点击星体可展示相关信息");
+    return info(t("notify.introPlanetClick"));
   }
 
   static close(handle: NotifyHandle): void {

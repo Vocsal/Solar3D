@@ -36,6 +36,9 @@ import Pluto from "@/planets/Pluto";
 import Panel from "@/ui/Panel";
 import Notify from "@/ui/Notify";
 
+import { t, subscribe as subscribeI18n } from "@/i18n";
+import { getDescriptions } from "@/data/descriptions";
+
 import type { PlanetName } from "@/types/planet";
 
 export default class Solar extends Base {
@@ -48,6 +51,8 @@ export default class Solar extends Base {
   updating: boolean = true;
 
   panel!: Panel;
+  // 当前 panel 正在展示的行星名,用于 i18n 切换时重新取对应语言字典
+  currentPanelPlanet: PlanetName | undefined;
   // 持有 raycast handle 以便未来扩展重新 init / 切场景时调用 dispose
   raycastHandle: PlanetRaycastHandle | undefined;
   // bloom 参数,与 lil-gui 双向绑定;onChange 中直接写回 bloomPass.* 实时生效
@@ -75,7 +80,7 @@ export default class Solar extends Base {
     this.setLoop();
     this.panel = new Panel({
       name: "planet description",
-      title: "介绍",
+      title: t("panel.title"),
       background: "transparent",
       color: "rgba(255, 255, 255, 1)",
     });
@@ -86,12 +91,26 @@ export default class Solar extends Base {
       isClickEnabled: () =>
         this.controlsType === Config.controlsList.orbit ||
         this.controlsType === Config.controlsList.fly,
-      resolveDescription: (name) =>
-        Object.keys(Config.planets).includes(name)
-          ? Config.descriptions[name as PlanetName]
-          : undefined,
+      resolveDescription: (name) => {
+        if (!Object.keys(Config.planets).includes(name)) {
+          this.currentPanelPlanet = undefined;
+          return undefined;
+        }
+        this.currentPanelPlanet = name as PlanetName;
+        return getDescriptions()[name as PlanetName];
+      },
     });
     this.setupBloom();
+    // 切语言时刷新 panel(title + 已展示行星的字段标签)。
+    // GUI label 由 src/app/ui/gui.ts 内的订阅独立处理,不在此重复。
+    subscribeI18n(() => {
+      this.panel.title = t("panel.title");
+      // 未命中时 raycast 已调用 panel.setList() 清空,这里只在确有数据时重填
+      if (this.currentPanelPlanet && this.panel.list.length > 0) {
+        this.panel.setList(getDescriptions()[this.currentPanelPlanet]);
+      }
+      this.panel.update();
+    });
   }
 
   setupBloom(): void {
@@ -248,7 +267,6 @@ export default class Solar extends Base {
   createControlPanel(): void {
     createControlsSwitchPanel({
       target: this,
-      controlsList: Config.controlsList,
       onChange: () => {
         this.updating = false;
         this.reset();

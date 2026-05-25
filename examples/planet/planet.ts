@@ -6,19 +6,23 @@ import { updateSynchronousMoon } from "@/app/controls";
 import type Planet from "@/planets/Planet";
 import type { PlanetName } from "@/types/planet";
 import Panel from "@/ui/Panel";
+import { t, subscribe as subscribeI18n } from "@/i18n";
+import { getDescriptions } from "@/data/descriptions";
 
 import Config from "./config";
 import { getPlanet } from "./util";
-const ControlsList = {
-  orbit: "轨道",
-  sync: "同步卫星",
-};
+
+// 用 key 存 controlsType,比较 / 持久化都按 key;label 仅在渲染下拉时翻译
+type ControlsKey = "orbit" | "sync";
+const CONTROLS_KEYS: ControlsKey[] = ["orbit", "sync"];
+
 export default class PlanetSystem extends Base {
   planetName!: PlanetName;
   planet!: Planet;
   updating: boolean = true;
-  controlsType: string = ControlsList.orbit;
+  controlsType: ControlsKey = "orbit";
   panel!: Panel;
+  gui?: GUI;
   constructor(sel: string, debug?: boolean) {
     super(sel, debug);
     this.perspectiveCameraParams = Config.perspectiveCameraParams;
@@ -29,7 +33,7 @@ export default class PlanetSystem extends Base {
   override init(): void {
     this.panel = new Panel({
       name: "planet description",
-      title: "介绍",
+      title: t("panel.title"),
       background: "transparent",
       color: "rgba(255, 255, 255, 1)",
       top: "50px",
@@ -44,6 +48,13 @@ export default class PlanetSystem extends Base {
     this.addListeners();
     this.setLoop();
     this.createSelectPanel();
+    subscribeI18n(() => {
+      this.panel.title = t("panel.title");
+      this.panel.setList(getDescriptions()[this.planetName]);
+      this.panel.update();
+      this.gui?.destroy();
+      this.createSelectPanel();
+    });
   }
 
   override createRenderer(): void {
@@ -62,7 +73,7 @@ export default class PlanetSystem extends Base {
     const planet = getPlanet(this.planetName);
     this.scene.add(planet.mesh);
     this.planet = planet;
-    this.panel.setList(Config.descriptions[this.planetName]);
+    this.panel.setList(getDescriptions()[this.planetName]);
     this.panel.update();
   }
 
@@ -82,7 +93,7 @@ export default class PlanetSystem extends Base {
   createControls(): void {
     this.controls?.dispose();
     this.controls = undefined;
-    if (this.controlsType === ControlsList.orbit) {
+    if (this.controlsType === "orbit") {
       this.createOrbitControls();
     }
   }
@@ -94,17 +105,23 @@ export default class PlanetSystem extends Base {
   createSelectPanel(): void {
     const gui = new GUI({
       width: 150,
-      title: "控制器",
+      title: t("gui.planet.title"),
+    });
+    this.gui = gui;
+    // lil-gui add(..., obj) 接收 Record<label, key>,显示时用 label,赋值时用 key
+    const controlsLabelMap: Record<string, ControlsKey> = {};
+    CONTROLS_KEYS.forEach((k) => {
+      controlsLabelMap[t(`controls.${k}`)] = k;
     });
     gui
-      .add(this, "controlsType", Object.values(ControlsList))
-      .name("控制")
+      .add(this, "controlsType", controlsLabelMap)
+      .name(t("gui.planet.controlsType"))
       .onChange(() => {
         this.createControls();
       });
     gui
       .add(this, "planetName", Object.keys(Config.Planets))
-      .name("行星选择")
+      .name(t("gui.planet.planetName"))
       .onChange((value: PlanetName) => {
         this.changePlanet(value);
       });
@@ -114,7 +131,7 @@ export default class PlanetSystem extends Base {
     if (!this.updating) return;
     Controller.update();
     this.planet.run();
-    if (this.controlsType === ControlsList.sync) {
+    if (this.controlsType === "sync") {
       updateSynchronousMoon(
         this.camera as THREE.PerspectiveCamera,
         this.planet,

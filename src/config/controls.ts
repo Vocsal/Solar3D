@@ -1,9 +1,12 @@
-// 控制器类型枚举与运动周期缩放策略
+// 控制器类型枚举与运动周期缩放策略。
+// 这里只暴露稳定的 key("orbit"/"fly"/"sync");label 由 i18n 在渲染时翻译,
+// 避免 controlsType 的运行时比较随语言切换而失效。
+import { t } from "@/i18n";
 
 export const controlsList = {
-  orbit: "轨道",
-  fly: "飞行",
-  sync: "地球同步卫星",
+  orbit: "orbit",
+  fly: "fly",
+  sync: "sync",
 } as const;
 
 export type ControlsType = (typeof controlsList)[keyof typeof controlsList];
@@ -17,3 +20,10 @@ export const periodScaleGenerator = (type: string): number => {
 };
 
 export const periodScale = periodScaleGenerator(defaultControls);
+
+// 给 GUI 下拉用:返回 { 显示文案: key } 映射,语言切换后调用即可拿最新译文
+export const getControlsLabelMap = (): Record<string, ControlsType> => ({
+  [t("controls.orbit")]: controlsList.orbit,
+  [t("controls.fly")]: controlsList.fly,
+  [t("controls.sync")]: controlsList.sync,
+});
