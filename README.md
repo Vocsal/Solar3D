@@ -2,7 +2,7 @@
 
 > 一个基于 Three.js 的 3D 太阳系演示项目。
 
-线上预览:<https://www.code01.cc/solar3d/>
+线上预览:<https://solar.code01.cc/>
 
 ## 技术栈
 
@@ -38,7 +38,7 @@ pnpm install              # 自动按 packageManager 锁定 pnpm 版本
 | --- | --- |
 | `pnpm dev` | Vite 开发服务,访问 <http://localhost:6378/> |
 | `pnpm build` | 串联 `tsc --noEmit` + `vite build`,产物在 `dist/` |
-| `pnpm preview` | 模拟生产环境(带 `/solar3d/` 前缀),访问 <http://localhost:4173/solar3d/> |
+| `pnpm preview` | 本地预览生产产物,访问 <http://localhost:4173/> |
 | `pnpm typecheck` | 仅类型检查 |
 | `pnpm lint` / `pnpm lint:fix` | ESLint 检查 / 自动修复 |
 | `pnpm format` | Prettier 格式化全仓 |
@@ -92,10 +92,13 @@ public/                     # 不参与打包的静态资源(favicon / PWA 图�
 
 ## 部署路径说明
 
-生产 `base` 为 `/solar3d/`(对应原 Webpack `publicPath`),由 `vite.config.ts`
-中 `base: mode === "production" ? "/solar3d/" : "/"` 控制。
+项目部署在 Cloudflare Pages,绑定 <https://solar.code01.cc> 根域名,
+因此 `vite.config.ts` 中 `base` 固定为 `/`,dev 与 prod 一致。
 
-若部署到非 `/solar3d/` 子路径(如根域名),需修改 `vite.config.ts` 中的 `base` 字段。
+Cloudflare Pages 构建配置:构建命令 `pnpm build`,输出目录 `dist`,Node 22。
+
+若改为子路径部署(如 `example.com/solar3d/`),需把 `vite.config.ts` 的 `base`
+改成对应前缀 —— PWA 的 `start_url` / `scope` 引用同一变量,会自动跟随。
 
 ## Lock 文件
 

@@ -146,7 +146,7 @@ r128 → r184 跨度 56 个 minor 版本,渲染默认值多次变迁。重构期
 
 - 由 `vite-plugin-pwa`(generateSW)在 `vite.config.ts` 中配置,`registerType: "autoUpdate"`
 - 仅在 `vite build` 时注入 SW,dev 模式不注册,不干扰调试
-- `start_url` / `scope` 跟随 `base`(生产 `/solar3d/`,dev `/`)
+- `start_url` / `scope` 跟随 `base`(根域名部署,dev / prod 均为 `/`)
 - 资源 precache 由 `globPatterns` 自动覆盖 4 个 HTML 入口;图片额外走 CacheFirst 运行时缓存
 
 ## 资源加载

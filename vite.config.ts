@@ -8,9 +8,9 @@ const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // 设 BUILD_REPORT=1 时输出体积报告到 dist/stats.html
 const enableBuildReport = process.env.BUILD_REPORT === "1";
 
-export default defineConfig(({ mode }) => {
-  // 与原 Webpack publicPath: "/solar3d/" 严格对应
-  const base = mode === "production" ? "/solar3d/" : "/";
+export default defineConfig(() => {
+  // 部署在 https://solar.code01.cc 根域名下(Cloudflare Pages),dev / prod 一致用 "/"
+  const base = "/";
 
   return {
     base,
@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
           theme_color: "#000000",
           background_color: "#000000",
           display: "standalone",
-          // 与 base 对齐:dev 用 "/",prod 用 "/solar3d/"
+          // 与 base 对齐,根域名部署下均为 "/"
           start_url: base,
           scope: base,
           icons: [
