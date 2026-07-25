@@ -1,5 +1,10 @@
 # Solar3D 重构方案
 
+> **状态：已完成（2026-05）**。本文是重构期的方案与决策记录，**不是现状文档**——
+> 项目当前的目录组织、渲染流程与色彩方案请看 [`architecture.md`](./architecture.md)，
+> 重构之后的优化项看 [`OPTIMIZATIONS_PLAN.md`](./OPTIMIZATIONS_PLAN.md)。
+> 落地结果见 §10 验收清单；配置文件示例（§6）与实际代码的已知差异，各小节内已就地标注。
+
 > 目标：在保留现有功能与视觉效果的前提下，将构建工具、TypeScript、Three.js 及周边依赖全面升级到现代版本，并把目录结构调整为更清晰、可扩展、对新人友好的形式。
 >
 > 技术取向（已与作者确认）：
@@ -25,7 +30,7 @@
 | 入口 | 4 个 HTML：主页 + earth/planet/satellite 三个 example | 入口配置散落在 webpack.config.js，可读性差 |
 | 代码质量 | 无 ESLint、无 Prettier、无 .editorconfig | 风格不统一（混用单双引号、tab/空格、`require` vs `import`） |
 | 测试 | 无 | — |
-| CI | GitHub Actions：Node 16 + yarn → SSH 部署 dist/ | Node 16 已 EOL（2023-09），需要升级到 20 LTS |
+| CI | GitHub Actions：Node 16 + yarn → SSH 部署 dist/ | Node 16 已 EOL（2023-09），需要升级到 22 LTS（与 §3 选型一致） |
 
 ### 1.2 业务结构现状
 ```
@@ -203,6 +208,18 @@ Solar3D/
 ├── pnpm-lock.yaml
 └── README.md
 ```
+
+> **与实际落地的差异**（以 `architecture.md` 与代码为准）：
+>
+> | 计划 | 实际 |
+> | --- | --- |
+> | `utils/camera.ts` | 未落地。相机推导逻辑直接写在 `config/camera.ts` 内，`utils/` 只有 `math.ts` |
+> | `styles/panel.scss` | 未落地。实际是 `styles/{index,solar,notify}.scss` |
+> | `config/` 4 个切片 | 实际 5 个：配置重构时新增 `astronomy.ts` 事实层（见 `config-redesign.md`） |
+> | — | 新增 `types/mesh.ts`（计划只列了 `planet.ts` / `ui.ts`） |
+> | — | 新增 `src/i18n/`、`data/descriptions.{zh,en}.ts`（P2-B） |
+> | — | 新增 `lib/three-base/postprocessing.ts`（P1-B） |
+> | — | 新增 `scripts/compress-assets.mjs`（P1-A） |
 
 ### 关键调整说明
 - **HTML 全部平铺到项目根**：`index.html` / `planet.html` / `earth.html` / `satellite.html` 都在根目录，Vite 构建产物自然是 `dist/*.html`，与原 Webpack 行为完全一致；不放 `pages/` 子目录，避免 `dist/pages/planet.html` 这种路径
@@ -386,6 +403,13 @@ Vite 会自动识别相对路径并把 TS 入口编译为同名 chunk。
 ## 6. 配置文件示例
 
 ### 6.1 `vite.config.ts`（Vite 8）
+
+> **本节是重构期的初版示例，实际文件已在后续优化中演进**。与当前 `vite.config.ts` 的差异：
+> - `server.host` 实际是 `"localhost"`（不再用 `dev.solar3d.com` 这个需要改 hosts 的域名）
+> - 新增 `plugins: [VitePWA(...)]`（P2-A）
+> - 新增 `BUILD_REPORT=1` 时挂载的 `rollup-plugin-visualizer`（P9 体积量化常态化）
+> - 删除了 `css.preprocessorOptions.scss.api`：Vite 8 内部已强制使用 sass 现代 compiler API
+
 ```ts
 import { defineConfig } from "vite";
 import { fileURLToPath, URL } from "node:url";
@@ -511,6 +535,11 @@ preview: { port: 4173, host: true },
 - `types: ["vite/client", "node"]` 让 `import.meta.env` 等 Vite 类型自动生效
 
 ### 6.3 `package.json`（完整版）
+
+> **与实际差异**：`name` 与 `version` 未按本示例改动，实际仍是 `"name": "solar"` / `"version": "2.0.0"`；
+> devDependencies 实际还多了 `vite-plugin-pwa`（P2-A）、`rollup-plugin-visualizer`（体积报告）、
+> `sharp` + `glob`（P1-A 压图脚本）。其余字段与本示例一致。
+
 ```jsonc
 {
   "name": "solar3d",
@@ -594,6 +623,10 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # 审查反馈后补入：让风格问题在 CI 拦截，而不是靠本地自觉
+      - name: Lint 校验
+        run: pnpm lint
+
       - name: 构建项目
         run: pnpm build
 
@@ -674,6 +707,11 @@ export default tseslint.config(
 
 `@eslint/js`、`globals`、`typescript-eslint` 已在 §6.3 devDependencies 中列出，直接 `pnpm install` 即可，无需额外手装。
 
+> **与实际差异**：
+> - `ignores` 实际还含 `public/**`，以及历史遗留的 `src/file/**`（该目录已在 P4 删除，属可清理的死配置）
+> - `recommendedTypeChecked` 实际用 `.map()` 补了 `files: ["**/*.{ts,tsx}"]`，避免类型感知规则误伤 `eslint.config.js` 自身
+> - `docs/baseline/**` 这条 ignore 仍在，但该目录已不入库（见 §7 P0 注）
+
 ### 6.6 `.prettierrc`
 
 ```jsonc
@@ -693,10 +731,14 @@ export default tseslint.config(
 ```
 dist
 node_modules
-docs/baseline
+docs
 src/assets
 pnpm-lock.yaml
 ```
+
+> 注：忽略的是**整个 `docs/`** 而非只忽略 `docs/baseline`。这几份文档的表格与代码块
+> 手工对齐程度高，交给 Prettier 反而会打乱排版，因此整体排除在格式化之外。
+> `pnpm format` 脚本里的 `md` 通配符实际只作用于仓库根目录的 `README.md`。
 
 ### 6.7 `.nvmrc` 与 `.editorconfig`
 
@@ -726,6 +768,12 @@ trim_trailing_whitespace = false
 ## 7. 分阶段迁移步骤
 
 > 建议在当前 `refactor` 分支上按以下顺序提交，每一步都能独立跑通 `pnpm dev` 与 `pnpm build`，便于回滚。
+>
+> ⚠️ **关于 `docs/baseline/`**：P0 建立的 4 张基线截图与 webpack 产物体积报告，因体积过大已在
+> 提交 `a5256c3` 中移出版本库并写入 `.gitignore`，**当前仓库与远端都不存在该目录**。
+> 它在重构期完成了历史使命（P2a/P2b 的视觉对照），但下文以及 `OPTIMIZATIONS_PLAN.md` 中所有
+> "与 `docs/baseline/` 比对"的步骤，现在都**不可复现**。后续视觉变更请改用：
+> 先 `git stash` 或切回上一个 commit 手工截图，再作为临时对照，不要依赖这个目录。
 
 | 阶段 | 内容 | 风险 |
 | --- | --- | --- |
@@ -775,19 +823,22 @@ trim_trailing_whitespace = false
 
 重构完成的标志（按顺序逐条验证）：
 
-- [ ] `node --version` ≥ `v22.12.0`
-- [ ] `pnpm -v` 输出与 `package.json#packageManager` 完全一致（如 `11.2.2`），证明 corepack 正确接管
-- [ ] `pnpm dev` 在本机访问 `http://dev.solar3d.com:6378/` 显示太阳系，三种控制器（轨道/飞行/同步）功能正常
-- [ ] 点击地球后右上角面板显示介绍文字
-- [ ] `/planet.html`、`/earth.html`、`/satellite.html` 三个 example 均能正常打开（注意：HTML 平铺在 dist/ 根，URL 无 `/pages/` 前缀）
-- [ ] `pnpm build` 产物在 `dist/`，与 P0 基线对比体积持平或更小（用 `rollup-plugin-visualizer` 出具具体数值，lodash 全量移除后理论应小约 30%）
-- [ ] `pnpm lint` 与 `pnpm typecheck` 全部通过
-- [ ] `pnpm install` 无**阻塞性** peer error（warning 可接受，重点关注 typescript-eslint ↔ typescript 6 的窗口；若出现新的 deprecation，记入 README 已知问题）
-- [ ] 本地 `pnpm build && pnpm preview`，访问 `http://localhost:4173/solar3d/`，主页与 3 个 example 所有资源均能加载、无 404（验证 `base` 配置正确；preview 自带前缀路由，无需 nginx）
-- [ ] CI 在 master 分支推送后绿灯并完成部署
-- [ ] **已确认服务端 nginx / 外部链接未硬编码旧名 `planets.html`**（本次重构改为 `planet.html`）
-- [ ] README 已按 §10.5 清单全部更新
-- [ ] 视觉与 `docs/baseline/` 截图一致（主页 + 3 个 example 四张图逐张比对）
+- [x] `node --version` ≥ `v22.12.0`
+- [x] `pnpm -v` 输出与 `package.json#packageManager` 完全一致（`11.2.2`），证明 corepack 正确接管
+- [x] `pnpm dev` 在本机访问 `http://localhost:6378/` 显示太阳系，三种控制器（轨道/飞行/同步）功能正常
+      （实际未采用计划中的 `dev.solar3d.com` 自定义域名，避免要求每个开发者改 hosts）
+- [x] 点击地球后右上角面板显示介绍文字
+- [x] `/planet.html`、`/earth.html`、`/satellite.html` 三个 example 均能正常打开（HTML 平铺在 dist/ 根，URL 无 `/pages/` 前缀）
+- [x] `pnpm build` 产物在 `dist/`，`BUILD_REPORT=1` 可出具 `dist/stats.html` 体积报告
+- [x] `pnpm lint` 与 `pnpm typecheck` 全部通过
+- [x] `pnpm install` 无阻塞性 peer error
+- [x] 本地 `pnpm build && pnpm preview`，访问 `http://localhost:4173/solar3d/` 验证 `base` 配置正确
+- [x] CI 在 master 分支推送后绿灯并完成部署
+- [ ] **⚠️ 未留痕：服务端 nginx / 外部链接是否硬编码旧名 `planets.html`**（本次重构改为 `planet.html`）。
+      这条依赖仓库外的服务器配置，无法从代码侧验证，**上线前必须人工确认一次并在此补记结论**。
+- [x] README 已按 §10.5 清单全部更新
+- [ ] ~~视觉与 `docs/baseline/` 截图一致~~ —— 重构期已逐张比对通过；但该目录随后移出版本库（见 §7 注），
+      此条**后续不可复现**，不作为长期验收项保留。
 
 ### 10.5 README 更新清单
 
@@ -808,8 +859,15 @@ trim_trailing_whitespace = false
 
 ## 11. 后续可选优化（本次不做）
 
-- 加 **postprocessing** 实现辉光（让太阳更好看）
-- 引入 **draco / meshopt** 压缩卫星模型
-- 用 **Web Worker** 跑公转/自转计算，主线程更顺
-- 把 `descriptions` 拆成多语言（i18n）
-- 加 **PWA** 离线支持
+这 5 项的落地方案与状态已转入 [`OPTIMIZATIONS_PLAN.md`](./OPTIMIZATIONS_PLAN.md)，当前进度：
+
+| 项 | 状态 |
+| --- | --- |
+| 加 **postprocessing** 实现辉光（让太阳更好看） | ✅ 已落地（P1-B），并借此把色彩空间切到 SRGB |
+| 引入 **draco / meshopt** 压缩卫星模型 | ⬜ 未做（重新定性为"修复 satellite 生产贴图缺失"，见 OPTIMIZATIONS_PLAN §5） |
+| 用 **Web Worker** 跑公转/自转计算，主线程更顺 | ⬜ 未做（决策门未通过，默认不做） |
+| 把 `descriptions` 拆成多语言（i18n） | ✅ 已落地（P2-B，zh/en） |
+| 加 **PWA** 离线支持 | ✅ 已落地（P2-A，vite-plugin-pwa） |
+
+此外还新增了一项计划外的优化：**图片资源压缩**（P1-A，jpg/png → webp），以及一次
+**配置分层重构**（`astronomy.ts` 事实层 + 相机解耦，见 [`config-redesign.md`](./config-redesign.md)）。

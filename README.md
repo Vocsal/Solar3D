@@ -12,7 +12,13 @@
 - **lodash-es**(按需引入 debounce)
 - **sass** modern compiler
 - **ESLint 10**(flat config)+ **Prettier 3.8**
+- **vite-plugin-pwa**(generateSW)提供离线访问
+- 后处理辉光直接用 `three/addons/postprocessing/*`,不引第三方 postprocessing 包
+- i18n 为自封装的约 30 行实现(zh/en),不引 i18next
 - 运行环境 **Node 22 LTS** + **pnpm 11.2.2**(corepack 锁版本)
+
+构建期工具(devDependencies):`rollup-plugin-visualizer`(体积报告)、
+`sharp` + `glob`(一次性贴图压缩脚本,见 `scripts/compress-assets.mjs`)。
 
 ## 环境要求
 
@@ -64,11 +70,12 @@ src/
 │   ├── interactions/       # 点选 raycast
 │   └── ui/                 # GUI 控制面板
 ├── lib/three-base/         # 准库代码:Base 类 + loaders / interactions /
-│                           #   audio / text / shadow / geometry-utils
+│                           #   postprocessing / audio / text / shadow / geometry-utils
 ├── scene/                  # 本项目专用场景构件(stars / lights)
-├── planets/                # Planet 基类 + 11 个行星 + Demo(PascalCase)
-├── config/                 # 配置切片:scale / planets / camera / controls
-├── data/                   # descriptions(由 JSON 改为 TS 模块,带类型)
+├── planets/                # Planet 基类 + 11 个天体(含太阳与月球)+ Demo(PascalCase)
+├── config/                 # 配置切片:astronomy / scale / planets / camera / controls
+├── data/                   # descriptions:语言无关出口 + zh / en 两份数据
+├── i18n/                   # 自封装 i18n 核心 + zh / en 词典
 ├── ui/                     # DOM UI 组件(Panel / Notify / init)
 ├── utils/                  # math 工具
 ├── assets/                 # 参与打包的资源(textures / models)
@@ -77,7 +84,8 @@ src/
 
 examples/{earth,planet,satellite}/   # 各 example 入口 + 配置
 
-public/                     # 不参与打包的静态资源(favicon)
+scripts/                    # 一次性维护脚本(贴图压缩)
+public/                     # 不参与打包的静态资源(favicon / PWA 图标)
 ```
 
 详见 [docs/architecture.md](docs/architecture.md)。
@@ -97,10 +105,26 @@ public/                     # 不参与打包的静态资源(favicon)
 ## 重构历史
 
 本项目于 2026-05 完成一次工具链与 Three.js 大版本迁移:
+
 - Webpack 5 → Vite 8
 - TypeScript 4.3 → 6(strict)
 - Three.js r128 → r184
 - yarn → pnpm,Node 16 → 22
 - dat.gui → lil-gui,@ppzp/noty → 自封装,lodash → lodash-es
 
-详细方案与分阶段决策见 [docs/REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md)。
+迁移完成后陆续落地的优化:
+
+- 星球贴图 jpg/png → webp,主入口首屏体积下降约 55%
+- 太阳 UnrealBloom 辉光,并借此把色彩空间切到 r184 推荐的 SRGB 路径
+- 接入 vite-plugin-pwa,支持离线访问
+- descriptions / Notify / GUI 文案 i18n(zh / en)
+- `src/config/` 拆出 `astronomy.ts` 事实层,相机构图与太阳半径解耦
+
+## 文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | **当前**目录组织、渲染流程、色彩与光照现状 |
+| [docs/REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md) | 2026-05 工具链迁移方案与分阶段决策(历史记录) |
+| [docs/OPTIMIZATIONS_PLAN.md](docs/OPTIMIZATIONS_PLAN.md) | 迁移后各优化项的方案与落地状态 |
+| [docs/config-redesign.md](docs/config-redesign.md) | `src/config/` 三层分层的推导过程与实测数据 |

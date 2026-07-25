@@ -1,18 +1,42 @@
-# `src/config/` 配置重构方案（评审稿）
+# `src/config/` 配置重构方案（已落地）
 
 > 目标：在保留现有视觉效果的前提下，把"真实天文数据"与"视觉缩放策略"彻底解耦，形成一份结构清晰、数据真实、可调参的配置。
 
-> **落地更正（实测后）**：本稿初版有四处结论被实测推翻，已在正文对应处改正。
-> 1. §4.3 建议的 `sunRadiusVisualScale = 1/30` 在当时**不可用**——会让相机 FOV 从 61.4° 塌到 5.5°，画面完全失真。根因是 `camera.ts` 与 `SunRadius` 强耦合，已在 §9 解耦；解耦后该系数可安全调节，最终选定 **1/20**。
-> 2. §5 步骤 3 "动画速度应肉眼无差" **错误**——单位换算差 60 倍。已由 `periodScale` 补偿（§3.4）。
-> 3. §6 "半径口径切换偏移 < 0.1%" **错误**——旧值是赤道半径、新值是体积平均半径，气态巨行星扁率大，土星偏差 3.3%、木星 2.1%。
-> 4. §3.3 / §6 的 `Moon.center` FIXME **不成立**——`CenterFn` 重构前即已接通，月球轨道圆心一直跟随地球，实测见 §10。
->
+> **文档性质**：本文是评审稿 + 落地记录的合稿。§1–§7 保留当初的方案推导（含已被推翻的中间结论），
+> §8–§10 是落地后的实测与更正。**读取当前生效值请以下表和代码为准，不要直接引用 §3–§7 的代码块**——
+> 那些代码块是方案示意，与最终实现存在下列已知差异。
+
+### 当前生效值速查（与代码一致，2026-05 落地后）
+
+| 项 | 当前值 | 位置 |
+|---|---|---|
+| `activeScaleType` | `"compare"` | `src/config/scale.ts` |
+| `compareKnobs.earthRadiusUnit` | 100 | 同上 |
+| `compareKnobs.auUnit` | 4000 | 同上 |
+| `compareKnobs.sunRadiusVisualScale` | **1 / 20** | 同上 |
+| `compareKnobs.moonDistanceVisualScale` | 30 | 同上 |
+| `SunScale` / `EarthScale` | **已删除**（旧相机公式的遗留，随 §9 解耦一并移除） | — |
+| `cameraKnobs.fovDeg` | 60 | `src/config/camera.ts` |
+| `cameraKnobs.framedRadiusInAu` | 0.82 | 同上 |
+| `PERIOD_SCALE_SYNC` | 1 / 6000 | `src/config/controls.ts` |
+| `PERIOD_SCALE_FREE` | 1 / 60000 | 同上 |
+| `Sun` 的自转 / 倾斜 | 显式取 `0`（方案 A，完全静止） | `src/config/planets.ts` |
+
+### 本稿初版被实测推翻的结论（正文对应处已标注）
+
+1. §4.3 建议的 `sunRadiusVisualScale = 1/30` 在当时**不可用**——会让相机 FOV 从 61.4° 塌到 5.5°，画面完全失真。根因是 `camera.ts` 与 `SunRadius` 强耦合，已在 §9 解耦；解耦后该系数可安全调节，**最终选定 1/20**（§9.3），而非 §7 一度写下的"保持 1/10"。
+2. §5 步骤 3 "动画速度应肉眼无差" **错误**——单位换算差 60 倍。已由 `periodScale` 补偿（§3.4）。
+3. §3.2 / §5 / §6 一度写的"半径口径切换偏移 < 0.1%（或 < 0.5%）" **错误**——旧值是赤道半径、新值是体积平均半径，气态巨行星扁率大，实测土星 3.27%、木星 2.10%（§8.1）。
+4. §3.3 / §6 的 `Moon.center` FIXME **不成立**——`CenterFn` 重构前即已接通，月球轨道圆心一直跟随地球，实测见 §10。代码中的 FIXME 已删除并改写为说明性注释。
+5. §3.2 代码块中的 `SunScale` / `EarthScale` 字段**已不存在**——它们只服务于解耦前的相机公式，随 §9 一并从 `ScaleConfig` 与三套策略中移除。
+
 > 落地过程与验证数据见 §8 落地校验、§9 相机解耦、§10 `Moon.center` 复核。
 
 ---
 
 ## 1. 现状梳理
+
+> 本节及 §2–§7 描述的"现状"均指**重构前**（`src/config.ts` 单文件时代 / `sunRadiusVisualScale = 1/10` 时代）的状态，作为方案推导的起点保留。当前生效值见文首速查表。
 
 ### 1.1 文件职责
 
@@ -41,7 +65,7 @@
 
 - `src/planets/Planet.ts` 通过 `inclination` 计算 `orbitalAxisVector3`（轨道旋转轴）、通过 `obliquity` 计算 `rotationAxisVector3`（自转轴）。
 - `src/app/Solar.ts` 通过 `Config.planets[name]` 取整个参数包传给 `Planet` 子类。
-- `camera.ts` 依赖 `SunRadius / EarthRadius / SunScale / EarthScale / EarthToSunDistance` 推导初始相机距离与 FOV。
+- `camera.ts` 依赖 `SunRadius / EarthRadius / SunScale / EarthScale / EarthToSunDistance` 推导初始相机距离与 FOV。**（此为重构前状态；已在 §9 解耦，现仅依赖 `EarthToSunDistance` 与自身的 `cameraKnobs`。）**
 
 → **下游不直接读取真实天文常量**，全部走 `scale` 出口。这意味着我们可以自由重组 `scale.ts` 内部结构，对外接口保持稳定。
 
@@ -139,7 +163,8 @@ const compareKnobs = {
    *  若直接按 1.0 渲染：太阳半径 = 10925 单位，而日地距离仅 4000 单位 —— 太阳会塞满整个轨道。
    *  本系数把太阳半径再乘一个 < 1 的值，让画面里能同时容下太阳与地球轨道。
    *  警告：不可独立调节，会连带改变相机 FOV，详见 §4.2。 */
-  sunRadiusVisualScale: 1 / 10,
+  // ⚠️ 落地更正：警告已失效（§9 解耦后本系数可独立调节），最终取值为 1 / 20（§9.3）。
+  sunRadiusVisualScale: 1 / 20,
 
   /** 月地距离的额外视觉系数。真实月地距离 ≈ 0.00257 AU，按 1.0 渲染月亮会贴在地球上。
    *  当前取 30，即把月地距离放大 30 倍呈现。 */
@@ -158,8 +183,7 @@ const distanceOf = (name: AstroBodyName) =>
 
 const compareConfig = {
   trackWidth: 1,
-  SunScale: 3,
-  EarthScale: 9,
+  // ⚠️ 落地更正：SunScale / EarthScale 已随 §9 相机解耦一并删除，实际代码中不存在这两个字段。
   perspectiveCameraParamsFar: 3e8,
 
   // 半径
@@ -200,8 +224,7 @@ const realDistanceOf = (name: AstroBodyName) => astronomy[name].semiMajorAxisKm 
 
 const realConfig = {
   trackWidth: 10,
-  SunScale: 12,
-  EarthScale: 36,
+  // ⚠️ 同上，SunScale / EarthScale 已删除
   perspectiveCameraParamsFar: 1e9,
   SunRadius:     realRadiusOf("Sun"),
   // ... 行星半径同上
@@ -226,7 +249,7 @@ export const scale: ScaleConfig = scales[activeScaleType];
 - 用 `satisfies ScaleConfig` 而非 `: ScaleConfig`，保留具体常量类型推导的同时强制字段完整。
 - `real` 策略与 `compare` 共用 `astronomy` 数据源，但走独立派生函数（缩放系数语义不同）。
 - 对外仍只导出 `scale`、`ScaleType`、`activeScaleType`，与现状一致。
-- `real` 策略下 11 颗星体半径会因 NASA 平均半径 vs 直径/2 口径切换有 < 0.1% 偏移，§5 步骤 2 会做单独截图比对。
+- ~~`real` 策略下 11 颗星体半径会因 NASA 平均半径 vs 直径/2 口径切换有 < 0.1% 偏移~~ **实测更正**：类地天体 ≤ 0.12%，气态巨行星土星 3.27%、木星 2.10%，详见 §8.1。
 
 ### 3.3 `planets.ts`（简化）
 
@@ -263,8 +286,9 @@ export const planets: Record<PlanetName, PlanetParams> = {
   Earth:   build("Earth",   scale.EarthRadius,   scale.EarthToSunDistance,   SunPosition),
   Moon: {
     ...build("Moon", scale.MoonRadius, scale.MoonToEarthDistance, EarthPosition),
-    // FIXME: center 仍是【地球初始位置】硬编码，地球公转后月亮轨道圆心不跟随。
-    //        修复需将 PlanetParams.center 改为 CenterFn 返回 earth.getPosition()，独立任务。
+    // ⚠️ 落地更正：初版此处写的 FIXME（"地球公转后月亮轨道圆心不跟随"）经实测不成立，已删除。
+    //    这里的 center 只是静态兜底值，用于在构造时算出公转半径；运行时
+    //    Solar.createPlanets() 会覆盖为 `earth.getPosition.bind(earth)`。详见 §10。
     center: EarthPosition,
   },
   Mars:    build("Mars",    scale.MarsRadius,    scale.MarsToSunDistance,    SunPosition),
@@ -291,7 +315,7 @@ function build(name: keyof typeof astronomy, radius: number, distance: number, c
 
 要点：
 - 公转/自转周期不再写魔法表达式，而是从 `astronomy.ts` 通过 `period()` 派生。
-- `Moon` 沿用现状以 `EarthPosition` 为 `center`（与目前一致），代码注释中加 `FIXME` 标记。
+- `Moon` 沿用现状以 `EarthPosition` 为 `center`（与目前一致）。~~代码注释中加 `FIXME` 标记~~ **更正**：该 FIXME 的前提不成立，最终改为说明性注释，见 §10。
 - `Sun` 显式 `orbitalPeriod: 0`，`orbitalRun()` 中 `this.orbitalPeriod === 0` 短路，与之前 `undefined` 走 `!this.orbitalPeriod` 短路语义等价；**好处是不再依赖 `Solar.ts:239` 中 `undefined! * scale` 的 NaN → `||` 兜底链路**。
 
 ### 3.4 `controls.ts`（微调）
@@ -329,7 +353,7 @@ export const periodScaleGenerator = (type: string): number =>
 | 日地距离 / 太阳半径 | 215 | 同上，半径口径 |
 | 太阳半径 / 地球半径 | 109 | 大小对比 |
 
-当前 `compare` 策略下的渲染比值（**已修正**）：
+评审时（`sunRadiusVisualScale = 1/10`）`compare` 策略下的渲染比值：
 
 | 渲染量 | 公式 | 数值 |
 |---|---|---|
@@ -341,6 +365,10 @@ export const periodScaleGenerator = (type: string): number =>
 | **渲染日地距离 / 渲染地球直径** | 4000 / 200 | **20**（真实 11,740 → 压了 **587×**） |
 | **渲染日地距离 / 渲染太阳直径** | 4000 / 2185 | **≈ 1.83**（真实 107.5 → 压了 **59×**） |
 | **渲染太阳半径 / 渲染日地距离** | 1092.5 / 4000 | **≈ 0.27**（真实 1/215 ≈ 0.0047） |
+
+> **落地后（`sunRadiusVisualScale = 1/20`，当前值）**：渲染太阳半径 **546.2**、直径 **1092.4**；
+> 渲染日地距离 / 渲染太阳直径 = **3.66**；渲染太阳半径 / 渲染日地距离 = **0.137**。
+> 其余各行（地球半径、日地距离、地球直径口径的 20 倍压缩）不受影响。
 
 ### 4.2 重新评估 `sunRadiusVisualScale`
 
@@ -357,7 +385,7 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 
 | `sunRadiusVisualScale` | 渲染太阳半径 | 相机分母 | 机位距离 | **FOV** | 视觉评价 |
 |---|---|---|---|---|---|
-| **1/10（当前，已保留）** | 1092.5 | 2377.4 | 5514 | **61.45°** | 太阳"塞"在地球轨道里，但构图正常 |
+| **1/10（当时值）** | 1092.5 | 2377.4 | 5514 | **61.45°** | 太阳"塞"在地球轨道里，但构图正常 |
 | 1/15 | 728.3 | 1284.9 | 6802 | 35.62° | 已明显长焦化 |
 | 1/20 | 546.2 | 738.7 | 8874 | 20.93° | 长焦，行星被压扁到画面中心 |
 | ~~1/30（初版推荐）~~ | 364.2 | 192.5 | 22706 | **5.51°** | **不可用**：极端长焦，画面完全失真 |
@@ -375,20 +403,20 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 | `compareKnobs.auUnit` | 4000 | **4000**（保持） | 1 AU 渲染距离 = 4000 单位 |
 | `compareKnobs.sunRadiusVisualScale` | 1/10 | **1/20（已落地）** | 解耦前 1/30 会把 FOV 压到 5.5°（§4.2）；§9 解耦后可安全调节，四档实拍对比与选型理由见 §9.3 |
 | `compareKnobs.moonDistanceVisualScale` | 30 | **30**（保持） | 月地距离 ≈ 0.077 AU 渲染 |
-| `SunScale` | 3 | **3**（保持） | 仅影响初始相机距离 |
-| `EarthScale` | 9 | **9**（保持） | 同上 |
+| `SunScale` | 3 | **已删除** | 只服务于解耦前的相机公式，随 §9 一并移除 |
+| `EarthScale` | 9 | **已删除** | 同上 |
 | `PERIOD_SCALE_SYNC` | 1/100 | **1/6000（调整）** | 周期在 `planets.ts` 中改为真实毫秒（小时 × 3.6e6），比旧的"小时 × 6e4"大 60 倍，本系数需同步除以 60 才能保持速度不变。修正后倍速表述也变准确：真实流速就是 6000× |
 | `PERIOD_SCALE_FREE` | 1/1000 | **1/60000（调整）** | 同上，真实流速 60000× |
 
 ### 4.4 后续仍需独立排查的"视觉放大"因素
 
-即使 `sunRadiusVisualScale` 改为 1/30，下列因素仍可能让太阳显得偏大，建议作为**独立任务**核对：
+即使 `sunRadiusVisualScale` 调小（最终落地为 1/20），下列因素仍可能让太阳显得偏大，建议作为**独立任务**核对：
 
-- **Bloom 辉光外溢**：`P1-B` 提交把太阳 Bloom 强度从 0 调到 0.3，视觉直径会大于几何直径。
-- **相机 FOV / 初始机位**：`SunScale = 3` 推导出的 `CameraToCenterDistance` 让太阳占据初始画面中心。
-- **同步卫星视角**：相机贴地球时太阳作为远景被广角拉大。
+- **Bloom 辉光外溢**：`P1-B` 提交把太阳 Bloom 强度从 0 调到 0.3，视觉直径会大于几何直径。**仍然成立**，未做进一步处理。
+- ~~**相机 FOV / 初始机位**：`SunScale = 3` 推导出的 `CameraToCenterDistance` 让太阳占据初始画面中心~~ —— **已在 §9 解决**：机位与 FOV 改由 `cameraKnobs`（fovDeg 60 / framedRadiusInAu 0.82）正向推导，与太阳半径无关。
+- **同步卫星视角**：相机贴地球时太阳作为远景被广角拉大。**仍然成立**，属于该视角的固有特性。
 
-本方案只解决 `scale.ts` 维度，后处理与相机由独立 PR 处理。
+本方案只解决 `scale.ts` 维度；相机由 §9 处理，后处理（Bloom）留在 `OPTIMIZATIONS_PLAN.md` §2 范围内。
 
 ---
 
@@ -397,7 +425,7 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 按"小步可回滚"顺序推进，每步都跑一次 `npm run build` + 启动 dev 视觉巡检：
 
 1. **新增 `src/config/astronomy.ts`**，仅作为数据源，不被任何文件 import → 编译通过，零行为变化。
-2. **改写 `scale.ts`**：内部从 `astronomy.ts` 派生；对外导出常量名/类型不变；保留 `activeScaleType = "compare"`。视觉巡检：太阳/行星/轨道半径与 master 分支截图比对，偏差应 < 0.5%（仅来自半径定义"直径/2 → NASA 平均半径"差异）。
+2. **改写 `scale.ts`**：内部从 `astronomy.ts` 派生；对外导出常量名/类型不变；保留 `activeScaleType = "compare"`。视觉巡检：太阳/行星/轨道半径与 master 分支截图比对。~~偏差应 < 0.5%~~ **实测更正**：偏差仅来自半径定义"直径/2 → NASA 平均半径"，类地天体 ≤ 0.12%，但气态巨行星土星 3.27%、木星 2.10%（§8.1），画面上不可察觉。
 3. **改写 `planets.ts`**：将周期常量改用 `astronomy.ts` 派生。
    ⚠️ **单位陷阱（初版遗漏）**：旧代码 `88.0 * 24 * 60 * 1000` 里的 `60 * 1000` 是**分钟**，即"1 天文小时 → 1 模拟分钟"；
    新代码 `hours * HOUR_MS(3.6e6)` 是"1 天文小时 → 1 真实小时"，**周期整整大 60 倍，运动慢 60 倍**。
@@ -413,32 +441,42 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 | 风险 | 评估 | 缓解 |
 |---|---|---|
 | ~~半径口径切换偏移 < 0.1%~~ **实测更正**：旧值是【赤道半径】，新值是【体积平均半径】。类地天体 < 0.2%，但气态巨行星扁率大：**土星 −3.3%、木星 −2.1%**、天王星 −0.7%、海王星 −0.5% | 低（画面上不可察觉，但确实非零） | 已在 `astronomy.ts` 注释中记录赤道半径原值，需严格复刻旧观感时可切回 |
-| `Moon.center` 是"地球初始位置"硬编码向量，地球公转后月亮轨道圆心不跟随 | 中（非本次范围） | 已在 `planets.ts` 代码中加 `FIXME`；独立任务修复（需把 `center` 改成 `CenterFn`） |
-| **`sunRadiusVisualScale` 从 1/10 调到 1/30**：太阳渲染半径从 1092.5 缩到 364，画面会有明显感观变化 | **高（视觉行为变化）** | §4.3 已说明并提供取值矩阵；评审确认后再落地，可保留 1/10 → 1/30 之间过渡值 |
+| ~~`Moon.center` 是"地球初始位置"硬编码向量，地球公转后月亮轨道圆心不跟随~~ **该论断经实测推翻** | 已消除 | `CenterFn` 管线重构前即已接通，`planets.ts` 中的 `FIXME` 已删除并改为说明性注释，实测数据见 §10 |
+| ~~**`sunRadiusVisualScale` 从 1/10 调到 1/30**~~ **最终落地为 1/20**：太阳渲染半径从 1092.5 缩到 546.2，画面有明显感观变化 | 已落地（视觉行为变化） | 先在 §9 解耦 `camera.ts`，使该系数不再牵动构图；四档实拍对比与选型理由见 §9.3 |
 | ~~`Sun.rotationPeriod` / `Sun.obliquity` 改为真实值~~ **已按方案 A 落地**：两者显式取 `0`（= 不自转 / 不倾斜），与重构前完全等价 | 已消除 | `astronomy.Sun` 仍保留真实值 609.12 h / 7.25°，`planets.ts` 注释写明改回方案 C 的一行改法 |
 | `axialObliquityDeg` 金星 177.4° / 天王星 97.8° / 冥王星 122.5° 表示逆行自转 | 已验证 `getNormalizedVectorFromObliquity` 对 > 90° 正常 | — |
 | `Solar.ts:239` `orbitalPeriod! * scale` 对 `Sun` 之前会得到 `NaN`，被 `setPeriod` 中 `||` 兜底掩盖 | 已发现 | §3.3 `Sun` 显式 `orbitalPeriod: 0`，让"显式 0 = 不公转"成为真值，不再依赖兜底 |
 
 ---
 
-## 7. 评审请关注
+## 7. 评审关注点与最终决策
 
-1. `astronomy.ts` 字段命名是否合适（`semiMajorAxisKm`、`orbitalPeriodHours`、`axialObliquityDeg` 等）；是否要加 `eccentricity`、`densityKgM3` 等扩展字段。
-2. **`sunRadiusVisualScale` 是否从 1/10 调到 1/30**（§4.3）—— 这是本次方案最核心的视觉决策。
-3. **`Sun` 的自转 / 倾斜决策**（§3.3 / §6 风险表）。`rotationPeriod` 与 `obliquity` 是耦合的，三选一：
-   - **A. 完全静止**：两个字段都不传。与当前行为一致，最保守。
-   - **B. 转但不倾斜**：保留 `rotationPeriod: 609.12 × HOUR_MS`，不传 `obliquity`。太阳绕 Y 轴自转，配合 `periodScale = 1/100` 实际约 6 小时一圈。
-   - **C. 天文真实**（草案默认）：两个都传。太阳绕轻微倾斜的轴（≈ 7.25°）自转。若太阳贴图各向异性会看到旋转。
-4. 步骤 5（`PlanetParams` 类型收紧）是否本次一并做。
-5. 是否需要把太阳系外的 `createStars`、轨道环宽度等"非天体几何"参数也一并搬进 config（本次草案未涉及）。
+> 本节原为待评审清单，现补记每项的落地结论。
 
-> §7.2 与 §7.3 已在落地时决策：`sunRadiusVisualScale` 保持 `1/10`（否决 1/30），`Sun` 取方案 A（完全静止）。详见 §8。
+| # | 评审点 | 结论 |
+|---|---|---|
+| 1 | `astronomy.ts` 字段命名；是否加 `eccentricity` / `densityKgM3` | 命名保持不变；扩展字段**未加**，等真有轨道偏心率或密度展示需求时再补 |
+| 2 | `sunRadiusVisualScale` 取值（初版议题是 1/10 → 1/30） | **最终取 1/20**。前提是先在 §9 解耦 `camera.ts`，否则 1/30 会把 FOV 压到 5.5°。四档实拍见 §9.3 |
+| 3 | `Sun` 的自转 / 倾斜（A 静止 / B 转不倾斜 / C 天文真实） | **取方案 A（完全静止）**，`rotationPeriod` 与 `obliquity` 显式为 `0`，与重构前完全等价。`astronomy.Sun` 仍保留真实值 609.12 h / 7.25°，`planets.ts` 注释写明了改回 B/C 的一行改法 |
+| 4 | 步骤 5（`PlanetParams` 类型收紧）是否一并做 | **已做**。`orbitalPeriod` / `rotationPeriod` / `inclination` / `obliquity` 四项在 `types/planet.ts` 中已是必填，代码中不再有 `!` 非空断言；`Planet.setPeriod()` 的 `\|\|` 也已改为 `??` |
+| 5 | 是否把 `createStars`、轨道环宽度等非天体几何参数搬进 config | **未做**。星空参数仍在 `scene/stars.ts` 内，轨道环宽度走 `scale.trackWidth`，维持现状 |
+
+三选一方案的原始描述（供回溯）：
+
+- **A. 完全静止**：两个字段都取 0。与重构前行为一致，最保守。**（已采纳）**
+- **B. 转但不倾斜**：`rotationPeriod: 609.12 × HOUR_MS`，`obliquity: 0`。太阳绕 Y 轴自转，配合当前 `PERIOD_SCALE_SYNC = 1/6000` 实际约 6 分钟一圈。
+- **C. 天文真实**：两个都取真实值。太阳绕 ≈ 7.25° 倾斜的轴自转，太阳贴图各向异性时能看到旋转。
 
 ---
 
 ## 8. 落地校验
 
-本次重构定位为**纯结构重构、零视觉行为变化**：真实数据与视觉策略解耦，但渲染结果与重构前保持一致。视觉调参留给后续独立任务。
+本节记录的是**第一步（纯结构重构）**的校验结果，其定位是**零视觉行为变化**：真实数据与视觉策略解耦，渲染结果与重构前保持一致。
+
+后续两个独立提交才引入了视觉变化，各自的数据见对应章节：
+
+1. §9 相机解耦——机位与 FOV 不再由 `SunRadius` 反推，两个可观测量偏差 < 0.5%。
+2. `sunRadiusVisualScale` 1/10 → 1/20（§9.3）——这是**有意的视觉调整**，太阳渲染半径从 1092.5 降到 546.2。
 
 ### 8.1 与重构前的数值一致性
 

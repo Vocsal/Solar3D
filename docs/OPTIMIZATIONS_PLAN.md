@@ -4,12 +4,29 @@
 >
 > 共 6 项优化（原 §11 的 5 项 + 新增"图片资源压缩"），按 **收益 / 风险 / 复用度** 分组排出 P1–P3 三档优先级。每项独立可执行、可回滚。
 >
+## 落地状态总览
+
+| 项 | 状态 | 说明 |
+| --- | --- | --- |
+| **P1-A** 图片资源压缩 | ✅ 已落地，⚠️ 部分验收未达成 | webp 已全量替换 import，主入口首屏 -55%；但**原 jpg/png 与 5 个孤儿文件均未删除**，`src/assets/` 反而涨到 17 MB，§1.6 的体积验收未通过。详见 §1.8 |
+| **P1-B** postprocessing 辉光 | ✅ 已落地 | 采用 §2.7 **方案 A**（切 SRGB 色彩空间）；bloom strength 定为 **0.3**（初版 0.6 过曝） |
+| **P1 末** FBX → glb | ⬜ 未做 | 且**原立项理由已被推翻**，见 §5.0 |
+| **P2-A** PWA 离线支持 | ✅ 已落地 | `vite-plugin-pwa` generateSW，precache 42 项 / 约 4.19 MB |
+| **P2-B** descriptions i18n | ✅ 已落地 | zh/en，Panel + Notify + GUI label 三处出口全部接入 |
+| **P3-B** Web Worker | ⬜ 未做 | 决策门 §6.5 P3B-0 未执行，按预案默认不做 |
+
+> ⚠️ **`docs/baseline/` 已不存在**。该目录（4 张截图 + webpack 产物体积报告）因体积过大，
+> 已在提交 `a5256c3` 中移出版本库并写入 `.gitignore`。本文下列所有"与 `docs/baseline/` 比对"
+> 的步骤均为**重构期的历史记录，现已不可复现**。后续视觉变更请手工截取上一个 commit 的画面作临时对照。
+
+---
+
 > 评估基线（2026-05-23 实测）：
 > - 总资源体积：`src/assets/` ~15 MB（textures ~10 MB + models ~4.3 MB）
 > - **被实际 import 的体积大头**：`solarpanel_colour.png` 3.88 MB（嵌入 FBX）、`sun/2k_sun.jpg` 822 KB、`panels.png` 436 KB（嵌入 FBX）、`earth/earth_atmos_2048.jpg` 512 KB、`earth_normal_2048.jpg` 337 KB、`saturn/2k_saturn.jpg` 199 KB
 > - **未被 import 的孤儿文件**：`earth_clouds_2048.png` 4.43 MB、`earth_lights_2048.png` 735 KB、`earth_atmos_4096.jpg` 713 KB、`jupiter2_1k.jpg` 143 KB、`phobosbump.jpg` 197 KB（合计 ~6.2 MB，详见 §1.3，建议顺手删除）
 > - 卫星模型：`satellite_sketchfab.fbx` 42 KB（**注意：是 FBX，不是 GLTF**）
-> - 视觉与体积基线：`docs/baseline/` 已建立（含 4 张截图 + 历史 webpack 产物体积报告）
+> - 视觉与体积基线：`docs/baseline/` 曾建立（含 4 张截图 + 历史 webpack 产物体积报告），**现已移出版本库**，见上方提示
 > - 当前 Vite 构建产物体积可由 `BUILD_REPORT=1 pnpm build` 出具，作为各项落地前的基线
 
 ---
@@ -20,16 +37,18 @@
 | --- | --- | --- | --- | --- | --- |
 | **P1** | 6 | 图片资源压缩（不含 satellite 嵌入贴图） | **主入口首屏 -50% 以上** | 中（构建 + 资源） | 低（视觉可回归） |
 | **P1** | 1 | postprocessing 辉光 | 视觉提升明显 | 小（仅渲染层） | 低-中（颜色空间与 OutputPass 交互需校准） |
-| **P1 末** | 2 | FBX → glb + 内部贴图换 webp | satellite 入口 -80%（含 ~4 MB 贴图收益） | 中（含 FBX→glb 转换） | 中（依赖外部工具） |
+| **P1 末** | 2 | FBX → glb + 内部贴图换 webp | ~~satellite 入口 -80%（含 ~4 MB 贴图收益）~~ **前提已被推翻，实为修复生产贴图缺失，见 §5.0** | 中（含 FBX→glb 转换） | 中（依赖外部工具） |
 | **P2** | 5 | PWA 离线支持 | 二次访问秒开 | 小（一插件） | 低-中（缓存策略） |
 | **P2** | 4 | descriptions i18n | 国际化 | 中（数据 + UI） | 低 |
 | **P3** | 3 | Web Worker 公转/自转 | 主线程更顺（实际收益存疑） | 大（架构调整） | 高 |
 
-**首屏降幅口径**：上表"主入口首屏 -50% 以上"指**主页 `index.html`**(加载 11 颗星球贴图)的 transferred bytes,基于当前主入口资源约 9 MB（jpg/png 转 webp 后预估剩余 ~3 MB）估算。satellite 入口由于嵌入 PNG 贴图无法在 P1-A 内压缩，单独纳入"P1 末"考核（含 ~4 MB satellite 贴图收益）。
+**首屏降幅口径**：上表"主入口首屏 -50% 以上"指**主页 `index.html`**(加载 11 颗星球贴图)的 transferred bytes,基于当前主入口资源约 9 MB（jpg/png 转 webp 后预估剩余 ~3 MB）估算。**实测落地为 -55%，达成。** ~~satellite 入口由于嵌入 PNG 贴图无法在 P1-A 内压缩，单独纳入"P1 末"考核（含 ~4 MB satellite 贴图收益）~~ —— 该口径不成立：这两张贴图从未进入生产产物，详见 §5.0。
 
-**建议执行顺序**：P1 → P1 末（原 P3-A 模型压缩，上调）→ P2 → P3。每一项独立 commit、独立可回滚。原 P3-A（FBX→glb）从 P3 上调到 P1 末尾的依据见 §5.1 末段——它本质是 P1-A 漏掉的 satellite 嵌入贴图的唯一安全压缩路径。P3 仅保留"Web Worker"一项，且默认不做（仅在 profiling 证明必要后才执行，见 §6.5）。
+**建议执行顺序**：P1 → P1 末 → P2 → P3。每一项独立 commit、独立可回滚。~~原 P3-A（FBX→glb）从 P3 上调到 P1 末尾的依据见 §5.1 末段~~ —— **该上调依据已被实测推翻（§5.0）**：这项现在的价值是修复 satellite 在生产环境的贴图 404，而非减体积。P3 仅保留"Web Worker"一项，且默认不做（仅在 profiling 证明必要后才执行，见 §6.5）。
 
-**视觉基线**：`docs/baseline/` 已建立（含 `home.png` / `earth.png` / `planet.png` / `satellite.png` 与 `dist-webpack-2026-05-22/` 体积基线，见 `BASELINE.md`）。所有视觉变更项（P1-A 压图、P1-B 辉光、原 P3-A 模型）均以此为对比基线，不需要新增 P0 步骤。
+**实际执行情况**：P1-A → P1-B → P2-A → P2-B 已依次落地（顺序与建议一致，P1 末插队未做）；P1 末与 P3-B 未做。
+
+**视觉基线**：`docs/baseline/`（`home.png` / `earth.png` / `planet.png` / `satellite.png` 与 `dist-webpack-2026-05-22/` 体积基线）在 P1-A、P1-B 落地时可用，之后已移出版本库。后续视觉变更项**没有长期基线可依赖**，需自行截取对照。
 
 ---
 
@@ -112,8 +131,14 @@ scripts/compress-assets.mjs       # 一次性压缩脚本
 
 ### 1.4 脚本示例
 
+> **落地差异**：实际 `scripts/compress-assets.mjs` 在两点上偏离了本示例，以实际脚本为准：
+> 1. **不删除原文件**。示例里的 `await unlink(src)` 未采用，jpg/png 与 webp 并存于仓库。
+> 2. **幂等**：目标 `.webp` 已存在时跳过，`FORCE=1` 才强制重压。
+>
+> 这个取舍的代价见 §1.8。
+
 ```js
-// scripts/compress-assets.mjs
+// scripts/compress-assets.mjs（本节为初版示例，与实际脚本有出入）
 import sharp from "sharp";
 import { glob } from "glob";
 import { dirname, basename, extname, join } from "node:path";
@@ -156,7 +181,7 @@ for (const src of targets) {
 ```
 
 设计取舍：
-- 不再提供 `KEEP_ORIGINAL` 开关 —— git 本身就是回滚机制，跑完脚本后看 `git diff` / `git restore` 即可；多一个开关反而增加心智负担
+- ~~不再提供 `KEEP_ORIGINAL` 开关 —— git 本身就是回滚机制~~ **实际未采用**：脚本保留原文件，改用"目标已存在则跳过 + `FORCE=1` 强制重压"的幂等策略。代价是原图长期留在仓库里（§1.8）
 - `hasAlpha` 自动从 sharp metadata 探测，不依赖文件后缀（避免 PNG 实际是 RGB 时被误判）
 - `HIGH_QUALITY_PATTERNS` 命中文件名含 `normal/bump/specular/topo` 时 quality 拉到 95，避免法线/凹凸贴图量化导致光照异常
 
@@ -173,7 +198,7 @@ declare module "*.webp" { const src: string; export default src; }
 | P1A-2 | 写 `scripts/compress-assets.mjs`；先备份当前提交 (`git stash` 或新分支)；运行脚本一次 | 终端打印 18 个 ✓ |
 | P1A-3 | 肉眼比对 `src/assets/` 内新旧文件（git diff 此时旧文件被删、新文件 untracked），不满意直接 `git restore src/assets`（不入 stage 的 webp 一并清掉）后调参重跑 | 视觉一致 |
 | P1A-4 | 批量替换 import：`grep -rn "import.*\.\(jpg\|png\)" src/`，将 18 处引用改为 `.webp`；`src/env.d.ts` 加 `*.webp` 声明 | `pnpm typecheck` & `pnpm dev` 全通 |
-| P1A-5 | 删除 §1.3 列出的 5 个孤儿文件（earth_atmos_4096.jpg / earth_clouds_2048.png / earth_lights_2048.png / jupiter2_1k.jpg / phobosbump.jpg）；可与压缩同 commit 或单独 commit | `pnpm build` 通过 |
+| P1A-5 | **⬜ 未执行**。删除 §1.3 列出的 5 个孤儿文件（earth_atmos_4096.jpg / earth_clouds_2048.png / earth_lights_2048.png / jupiter2_1k.jpg / phobosbump.jpg）；可与压缩同 commit 或单独 commit | `pnpm build` 通过 |
 | P1A-6 | `BUILD_REPORT=1 pnpm build`，对比 `dist/stats.html` 与 `docs/baseline/dist-webpack-2026-05-22/` 中的基线；逐张比对 `docs/baseline/*.png` 中的主页 + 3 example 截图 | dist 总体积下降达成 §1.6 目标；视觉无差异 |
 
 ### 1.6 验收（双档）
@@ -181,14 +206,32 @@ declare module "*.webp" { const src: string; export default src; }
 由于 satellite 嵌入贴图（~4 MB）必须在 P1 末"FBX→glb"项才能安全压缩，本项验收分两档：
 
 **本项独立验收（不含 satellite 嵌入贴图）**：
-- [ ] `du -sh src/assets` 从 ~15 MB 降到 ≤ 10 MB（含孤儿删除后预估 ~5–6 MB textures + ~4.3 MB satellite）
-- [ ] **主入口（`/index.html`）首屏 Network transferred 下降 ≥ 50%**（主入口不加载 satellite 贴图，主要受益于 11 颗星球贴图转 webp）
-- [ ] earth/sun 等 5 张原本 > 200 KB 的星球贴图视觉无可感劣化
-- [ ] 法线/凹凸贴图（normal/bump/specular/topo）光照效果与基线一致（quality=95 + alpha 探测保证）
+- [ ] **❌ 未达成**：`du -sh src/assets` 从 ~15 MB 降到 ≤ 10 MB → 实测 **17 MB**（不降反升，原因见 §1.8）
+- [x] **主入口（`/index.html`）首屏 Network transferred 下降 ≥ 50%** → 实测约 -55%
+- [x] earth/sun 等 5 张原本 > 200 KB 的星球贴图视觉无可感劣化
+- [x] 法线/凹凸贴图（normal/bump/specular/topo）光照效果与基线一致（quality=95 + alpha 探测保证）
 
 **与 P1 末（FBX→glb）合并后总验收**：
-- [ ] `du -sh src/assets` ≤ 6 MB
-- [ ] satellite 入口首屏 transferred 下降 ≥ 80%
+- [ ] ~~`du -sh src/assets` ≤ 6 MB~~ —— P1 末未做，且该目标建立在错误前提上，见 §5.0
+- [ ] ~~satellite 入口首屏 transferred 下降 ≥ 80%~~ —— 同上
+
+### 1.8 落地复盘：为什么仓库体积不降反升
+
+压图本身是成功的（首屏 -55%），但**仓库体积目标失败**，实测 `src/assets` = 17 MB。三个原因：
+
+1. **原图未删**（§1.4 落地差异）：26 个 jpg/png 与 18 个 webp 并存
+2. **5 个孤儿文件未删**（P1A-5 未执行）：合计约 6 MB，其中 `earth_clouds_2048.png` 单个就有 4.2 MB
+3. satellite 的两张嵌入贴图（约 4.1 MB）本就不在本项范围内
+
+需要说明的是**运行时不受影响**：未被 import 的资源不会进入产物，实测 `dist/` 中没有任何冗余 jpg/png，
+所以"首屏 -55%"的结论成立。这纯粹是仓库体积与克隆成本的问题。
+
+**待决策**（二选一，尚未执行）：
+
+- **A. 补做清理**：删除原 jpg/png 与 5 个孤儿文件，并把 §1.4 脚本改回 `unlink` 语义。回滚依赖 git 历史。
+- **B. 承认取舍**：明确"保留原图作长期对照"是有意为之，把 §1.6 的体积验收项直接删掉，不留悬空目标。
+
+在做出选择前，§1.6 的第一条会一直是未达成状态。
 
 ### 1.7 风险与回滚
 
@@ -198,6 +241,13 @@ declare module "*.webp" { const src: string; export default src; }
 ---
 
 ## 2. P1-B：postprocessing 辉光（原 §11.1）
+
+> **状态：✅ 已落地**。两处与本方案不同：
+> - §2.7 的色彩空间二选一，**取方案 A**（`Base.ts` 切 `SRGBColorSpace`，与 `OutputPass` 协同）
+> - bloom `strength` 默认值从示例的 `0.6` 下调为 **`0.3`**（0.6 实测过曝）
+>
+> 连带改动：ColorManagement 不再显式关闭；颜色贴图必须显式标注 SRGB，否则星体泛白
+> （统一走 `loaders.loadColorTexture()`），轨道环 segments 128 → 512 以还原实线观感。
 
 ### 2.1 目标
 
@@ -209,7 +259,7 @@ declare module "*.webp" { const src: string; export default src; }
 | --- | --- | --- |
 | 库 | three.js 自带 `three/addons/postprocessing/*` | 无需引入第三方 `postprocessing` 包，r184 内置实现足够 |
 | 主链路 | `EffectComposer` + `RenderPass` + `UnrealBloomPass` + `OutputPass` | OutputPass 自动处理 tone mapping & color space，r184 推荐写法 |
-| 性能 | bloom strength=0.6, radius=0.4, threshold=0.85 | 仅高亮区域（太阳）触发，开销可控 |
+| 性能 | bloom strength=0.6, radius=0.4, threshold=0.85 | 仅高亮区域（太阳）触发，开销可控。**落地值 strength=0.3**，0.6 实测过曝 |
 
 ### 2.3 改造范围
 
@@ -318,7 +368,11 @@ override init() {
 
 ### 2.7 风险与回滚
 
-**关键事实（执行前务必核对）**：当前 `src/lib/three-base/Base.ts:77` 显式设置了 `outputColorSpace: THREE.LinearSRGBColorSpace`，并附注释"与 r128 时代 LinearEncoding + outputEncoding 的渲染结果对齐，避免基线视觉漂移"。这与 §2.4 示例代码中的 `OutputPass` 存在**直接冲突** —— `OutputPass` 内部会强制把渲染结果转为 `SRGBColorSpace` 输出，叠加现有 LinearSRGB 设置后整体会发生明显色偏，破坏 P0 视觉基线。
+> **决策结果：已采纳方案 A**。`Base.ts` 现为 `outputColorSpace: THREE.SRGBColorSpace`，
+> ColorManagement 沿用 r184 默认（开启）。当前色彩状态见 `architecture.md` 的"色彩与光照"章节。
+> 以下为决策时的分析，保留备查。
+
+**关键事实（执行前务必核对）**：执行本项**之前** `src/lib/three-base/Base.ts` 显式设置了 `outputColorSpace: THREE.LinearSRGBColorSpace`，并附注释"与 r128 时代 LinearEncoding + outputEncoding 的渲染结果对齐，避免基线视觉漂移"。这与 §2.4 示例代码中的 `OutputPass` 存在**直接冲突** —— `OutputPass` 内部会强制把渲染结果转为 `SRGBColorSpace` 输出，叠加原有 LinearSRGB 设置后整体会发生明显色偏，破坏 P0 视觉基线。
 
 **两条可选路径**（执行 P1-B 前必须二选一）：
 
@@ -327,17 +381,25 @@ override init() {
 | **A. 接受色彩升级** | 把 `Base.ts` 的 `outputColorSpace` 改回 `SRGBColorSpace`，与 `OutputPass` 协同；更新 `docs/baseline/*.png` 截图基线 | 全部入口的色彩会变化，需重新视觉验收 |
 | **B. 仅 RenderPass + UnrealBloomPass，不上 OutputPass** | 保留 `LinearSRGBColorSpace`，由 RenderPass 直接渲染 | bloom 高光区可能略偏暗，但不破坏基线 |
 
-**推荐 A** —— LinearSRGB 是重构期为对齐 r128 基线的临时取舍，本项目早晚要切到 SRGB（r184 推荐路径）。本次借加 bloom 一并升级最干净。
+**推荐 A** —— LinearSRGB 是重构期为对齐 r128 基线的临时取舍，本项目早晚要切到 SRGB（r184 推荐路径）。本次借加 bloom 一并升级最干净。**（最终采纳）**
 
 **其他风险**：
-- bloom strength > 1.0 时易过曝，从 0.6 起调
-- 若选 A，记得让 §1 P1-A 完成后再做本项，避免视觉基线两次大变动
+- bloom strength > 1.0 时易过曝，从 0.6 起调 —— **实测 0.6 就已偏曝，最终定为 0.3**
+- 若选 A，记得让 §1 P1-A 完成后再做本项，避免视觉基线两次大变动 —— **已按此顺序执行**
+- 方案 A 的连带成本（落地时才发现）：ColorManagement 开启后，颜色贴图不显式标注 `SRGBColorSpace`
+  会被当作 linear 数据，叠加 `OutputPass` 编码后整体泛白。已统一由 `loaders.loadColorTexture()` 处理，
+  数据贴图（normal/bump/specular）保持 Linear 不动
 
-**回滚**：删除 `this.composer = ...` 一行即恢复无 bloom；若已切到方案 A，需同时把 `Base.ts:77` 改回 `LinearSRGBColorSpace`。
+**回滚**：删除 `this.composer = ...` 一行即恢复无 bloom；若要退回方案 B，需同时把 `Base.ts` 改回 `LinearSRGBColorSpace`，并撤销颜色贴图的 SRGB 标注。
 
 ---
 
 ## 3. P2-A：PWA 离线支持（原 §11.5）
+
+> **状态：✅ 已落地**，与方案基本一致。两点补充：
+> - `src/main.ts` **未写任何 SW 注册代码**——`registerType: "autoUpdate"` 下插件已包办（§3.3 已预留此选择）
+> - `start_url` / `scope` 实际写成跟随 `base` 变量（生产 `/solar3d/`，dev `/`），而非硬编码
+> - 实测构建产物：precache 42 项 / 约 4190 KiB，`public/` 下 3 个 PWA 图标齐备
 
 ### 3.1 目标
 
@@ -450,6 +512,13 @@ export default defineConfig(({ mode }) => ({
 ---
 
 ## 4. P2-B：descriptions i18n 多语言（原 §11.4）
+
+> **状态：✅ 已落地**，文件划分与方案一致（`src/i18n/{index,zh,en}.ts` + `data/descriptions.{zh,en}.ts`）。
+> 实现上的两点差异：
+> - `data/descriptions.ts` 除 `getDescriptions()` 外，还用 Proxy 保留了旧的 `descriptions` 具名导入写法，
+>   让 `config/index.ts` 等既有调用点无需改动
+> - `Panel` 未新增 `rerender()`，改为由 `Solar.init()` 里的订阅回调直接重设 `title` / `setList()` 后调 `update()`；
+>   GUI label 的刷新在 `app/ui/gui.ts` 内独立订阅，两者不互相依赖
 
 ### 4.1 目标
 
@@ -575,7 +644,40 @@ this.unsubscribeI18n = subscribe(() => {
 
 ## 5. P1 末：FBX → glb + 嵌入贴图换 webp（原 §11.2 升级版）
 
-> **优先级调整说明**：本节原为 P3-A "draco/meshopt 模型压缩"。审查阶段发现，FBX→glb 转换的**真正价值不在压缩 42 KB 的模型本身，而在于打开了 satellite 嵌入贴图（panels.png + solarpanel_colour.png，共 ~4 MB）的安全压缩路径** —— 这部分体积是 P1-A 漏掉的最大一块。因此从 P3 上调到 P1 末尾，与 P1-A、P1-B 协同后 §1.6 的"src/assets ≤ 6 MB"才有可达性。
+> **状态：⬜ 未做。且原立项理由已被推翻，本节需要重新定性——见 §5.0。**
+
+> **优先级调整说明（原文，已失效）**：本节原为 P3-A "draco/meshopt 模型压缩"。审查阶段发现，FBX→glb 转换的**真正价值不在压缩 42 KB 的模型本身，而在于打开了 satellite 嵌入贴图（panels.png + solarpanel_colour.png，共 ~4 MB）的安全压缩路径** —— 这部分体积是 P1-A 漏掉的最大一块。因此从 P3 上调到 P1 末尾，与 P1-A、P1-B 协同后 §1.6 的"src/assets ≤ 6 MB"才有可达性。
+
+### 5.0 立项前提已被推翻：这 4 MB 从未进入生产产物
+
+上面的优先级论证有一个未经验证的假设：**satellite 入口在生产环境会下载那两张约 4 MB 的 PNG**。
+实测结论是**不会**，因此"satellite 入口首屏 -80%（含 ~4 MB 贴图收益）"这份收益并不存在。
+
+实测证据：
+
+1. `panels.png` / `solarpanel_colour.png` / `sandeb_logo.png` 在 `src/` 与 `examples/` 中**没有任何 import**
+   —— 它们只被 FBX 二进制内部以 `RelativeFilename` 记录
+2. Vite 只 emit 被引用到的资源，实测 `pnpm build` 后 `dist/assets/` 里**只有 `satellite_sketchfab-<hash>.fbx`，
+   一张贴图都没有**（`dist/` 下仅有的 png 是 `public/` 来的 3 个 PWA 图标）
+
+**这暴露出一个真实缺陷，而不是一个优化机会**：
+
+| 环境 | FBX 位置 | 贴图解析到 | 结果 |
+| --- | --- | --- | --- |
+| dev | `/src/assets/models/satellite/*.fbx` | `/src/assets/models/satellite/panels.png` | 磁盘上有，**正常显示** |
+| 生产 | `/solar3d/assets/satellite_sketchfab-<hash>.fbx` | `/solar3d/assets/panels.png` | 文件不存在，**404，模型无贴图** |
+
+即 `satellite.html` 在生产环境是**无贴图**的，且 dev 与生产行为不一致。PWA 的 precache 也只收了 FBX、
+收不到它依赖的贴图，离线场景同样缺贴图。
+
+**重新定性**：本项应从"体积优化"改为"**修复 satellite 生产贴图缺失**"。两条路径：
+
+| 方案 | 做法 | 评价 |
+| --- | --- | --- |
+| **快** | 把三张 PNG 移到 `public/models/satellite/` 或显式 import，保证被 emit 且路径与 FBX 同级 | 改动最小，先把生产缺陷补上；但 4 MB 会真正进入产物，此时压图才有意义 |
+| **正** | 按下文转成 glb，贴图内嵌并转 webp | 一次性解决贴图缺失 + 体积 + 路径 hash 三个问题，但依赖外部工具链 |
+
+先修复缺陷、再谈压缩。下文 §5.1 起的技术方案仍然可用，但请以"修复"而非"减 4 MB"来衡量其收益。
 
 ### 5.1 现状分析
 
@@ -584,7 +686,11 @@ this.unsubscribeI18n = subscribe(() => {
 2. FBX 模型本身只有 42 KB，模型几何数据的压缩绝对收益仅 10–30 KB
 3. **真正的价值在贴图**：FBX 二进制内部记录了对外部 `panels.png` / `solarpanel_colour.png` 的文件名引用（共 ~4 MB），仅改后缀会让 FBXLoader 找不到贴图。转换为 glTF/glb 后，贴图引用是 glTF JSON 中的字符串，可以**安全**地改为 webp 并配套压缩内嵌贴图
 
-**结论**：本项的核心动机不是"draco/meshopt 压几何"，而是"用 glTF 格式打开 satellite 嵌入贴图的压缩通道"。模型几何顺手用 meshopt 压一下即可（CLI 一行命令，无额外成本）。
+**结论（原文）**：本项的核心动机不是"draco/meshopt 压几何"，而是"用 glTF 格式打开 satellite 嵌入贴图的压缩通道"。模型几何顺手用 meshopt 压一下即可（CLI 一行命令，无额外成本）。
+
+> **修正**：上面第 3 点对 FBX 引用机制的描述是准确的，但由此推出的"压缩这 4 MB 能带来首屏收益"不成立
+> —— 这两张 PNG 因为没有 import，根本不会被 Vite emit 到 `dist/`，生产环境从来没有下载过它们
+> （代价是模型在生产环境无贴图）。本项的正确动机是**修复这个缺陷**，压缩只是顺带收益。详见 §5.0。
 
 ### 5.2 若仍要做：技术选型
 
@@ -664,10 +770,14 @@ npx -y gltf-transform meshopt satellite.glb satellite.glb
 
 ### 5.6 验收
 
-- [ ] satellite.glb 相比 FBX + 两个 PNG 总体积下降 ≥ 75%（4.4 MB → 约 1 MB）
-- [ ] satellite example 视觉与 `docs/baseline/satellite.png` 一致
+> 验收口径需按 §5.0 重写：第 1 条与第 4 条建立在"这 4 MB 会进产物"的错误前提上。
+> 建议改为下列口径。
+
+- [ ] **`pnpm build && pnpm preview` 打开 `/solar3d/satellite.html`，模型贴图正常显示、Network 无 404**（本项的首要目标）
+- [ ] 离线（SW 命中）状态下 satellite 入口贴图同样正常
+- [ ] satellite example 视觉与 dev 环境一致（`docs/baseline/satellite.png` 已不可用，见文首提示）
 - [ ] 主页/earth/planet 三个入口不受影响
-- [ ] 合并 P1-A + 本项后 `du -sh src/assets` ≤ 6 MB（§1.6 总验收达成）
+- [ ] ~~satellite.glb 相比 FBX + 两个 PNG 总体积下降 ≥ 75%~~ / ~~合并后 `du -sh src/assets` ≤ 6 MB~~ —— 前提不成立，见 §5.0；如仍要跟踪仓库体积，请并入 §1.8 的待决策
 
 ### 5.7 风险与回滚
 
@@ -677,6 +787,9 @@ npx -y gltf-transform meshopt satellite.glb satellite.glb
 ---
 
 ## 6. P3-B：Web Worker 公转/自转计算（原 §11.3）
+
+> **状态：⬜ 未做**。§6.5 的 P3B-0 决策门未执行，按预案默认关闭本项。
+> 若未来要重启，仍须先过决策门再动代码。
 
 ### 6.1 现状分析与必要性评估
 
@@ -808,19 +921,20 @@ override update(): void {
 ## 7. 跨项目通用建议
 
 1. **每项独立 commit、独立分支**：避免一次 PR 把多项混在一起，回滚成本极高
-2. **每项落地后 `BUILD_REPORT=1 pnpm build` 出体积对比报告**，与 `docs/baseline/dist-webpack-2026-05-22/` 对比，更新 README 的"已知体积"段落
+2. **每项落地后 `BUILD_REPORT=1 pnpm build` 出体积对比报告**（与历史 webpack 产物的对比基线已随 `docs/baseline/` 移出版本库，现在只能做版本间的相对对比）
 3. **不要在 `master` 直推**：用 `optimization/p1-images`、`optimization/p1-bloom`、`optimization/p1tail-glb` 等分支，每项独立合并
-4. **视觉基线已建立**：`docs/baseline/` 内已含 `home.png` / `earth.png` / `planet.png` / `satellite.png` 与 `BASELINE.md`，所有视觉变更项（P1-A 压图、P1-B 辉光、P1 末模型）以此为对比基线。若 P1-B 采用 §2.7 方案 A（接受色彩升级），需在该项 commit 内同步刷新 4 张基线截图
+4. ~~**视觉基线已建立**~~ **视觉基线已失效**：`docs/baseline/` 已移出版本库（见文首提示）。P1-A、P1-B 落地时该目录尚可用并完成了比对；此后的视觉变更项没有长期基线，需在改动前手工截取当前画面作临时对照
 5. **不引入 git hooks / 单测**：与 REFACTOR_PLAN.md §9 边界一致
 
 ---
 
 ## 8. 验收清单（全部完成时）
 
-- [ ] **P1-A**：`src/assets/` ≤ 10 MB（不含 satellite 嵌入贴图档）；主入口首屏 Network transferred 下降 ≥ 50%；视觉无可感差异
-- [ ] **P1-B**：太阳辉光渲染正常；帧率下降 ≤ 10%；颜色空间方案已选择 A 或 B（见 §2.7）并落实
-- [ ] **P1 末（FBX→glb）**：satellite.glb + 嵌入 webp 总体积比原 FBX+2 个 PNG 小 ≥ 75%；与 `docs/baseline/satellite.png` 视觉一致；与 P1-A 合并后 `src/assets/` ≤ 6 MB
-- [ ] **P2-A**：Lighthouse PWA ≥ 90；离线主页 + 3 example 均可访问
-- [ ] **P2-B**：lil-gui 可切换 zh/en；3 个文案出口全部同步；`Notify.ts` 内 5 处硬编码中文已替换
-- [ ] **P3-B**：**仅在 P3B-0 决策门通过后才执行**（默认不做）。若未做，本条直接划掉
-- [ ] README 完整更新；如选 §2.7 方案 A 则 `docs/baseline/*.png` 已同步刷新
+- [~] **P1-A**：主入口首屏 transferred **-55% ✅**；视觉无可感差异 ✅；但 `src/assets/` ≤ 10 MB **❌ 实测 17 MB**，待 §1.8 决策
+- [x] **P1-B**：太阳辉光渲染正常；帧率无可感下降；颜色空间**已选方案 A**（切 SRGB）并落实，strength 定为 0.3
+- [ ] **P1 末（FBX→glb）**：**未做**，且验收口径需按 §5.0 重写为"修复生产贴图 404"
+- [x] **P2-A**：SW 注册成功，precache 42 项 / 约 4.19 MB；离线主页 + 3 example 可访问
+- [x] **P2-B**：lil-gui 可切换 zh/en；Panel / Notify / GUI label 三个出口全部同步；`Notify.ts` 内 5 处硬编码中文已替换为 `t()`
+- [ ] **P3-B**：**未做**（P3B-0 决策门未执行，按预案默认关闭）
+- [x] README 完整更新；`architecture.md` 已同步色彩空间、Bloom、i18n、PWA 现状
+- [ ] **遗留**：`src/assets` 体积决策（§1.8）与 satellite 生产贴图缺失（§5.0）两项尚未处理
