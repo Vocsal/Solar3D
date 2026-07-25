@@ -8,7 +8,7 @@ import JupiterMap from "@/assets/textures/jupiter/jupitermap.webp";
 const Name = "Jupiter";
 export default class Jupiter extends Planet {
   override name: PlanetName = "Jupiter";
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

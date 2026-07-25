@@ -8,7 +8,7 @@ import NeptuneMap from "@/assets/textures/neptune/neptunemap.webp";
 const Name = "Neptune";
 export default class Neptune extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

@@ -9,7 +9,7 @@ import PlutoBumpMap from "@/assets/textures/pluto/plutobump1k.webp";
 const Name = "Pluto";
 export default class Pluto extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

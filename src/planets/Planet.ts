@@ -19,10 +19,10 @@ export default class Planet {
   initPosition: THREE.Vector3; // 初始位置
   center: THREE.Vector3 | CenterFn; // 公转中心
   distance: number = 0; // 公转半径
-  orbitalPeriod!: number; // 公转周期，基于periodScale(由 PlanetParams 传入,运行时一定有值)
+  orbitalPeriod: number; // 公转周期，基于periodScale
   inclination: number; // 轨道倾角
   orbitalAxisVector3: THREE.Vector3; // 轨道转轴标准化向量
-  rotationPeriod!: number; // 自转周期，基于periodScale(同上)
+  rotationPeriod: number; // 自转周期，基于periodScale
   obliquity: number; // 转轴倾角
   rotationAxisVector3: THREE.Vector3; // 自转转轴标准化向量
 
@@ -31,19 +31,19 @@ export default class Planet {
     initPosition = new THREE.Vector3(0, 0, 0),
     center = new THREE.Vector3(0, 0, 0),
     orbitalPeriod,
-    inclination = 0,
+    inclination,
     rotationPeriod,
-    obliquity = 0,
+    obliquity,
     mesh,
     trackWidth = 100,
-  }: PlanetParams = {}) {
+  }: PlanetParams) {
     this.radius = radius;
     this.initPosition = initPosition;
     this.center = center;
-    this.orbitalPeriod = orbitalPeriod!;
+    this.orbitalPeriod = orbitalPeriod;
     this.inclination = inclination;
     this.orbitalAxisVector3 = getNormalizedVectorFromInclination(inclination);
-    this.rotationPeriod = rotationPeriod!;
+    this.rotationPeriod = rotationPeriod;
     this.obliquity = obliquity;
     this.rotationAxisVector3 = getNormalizedVectorFromObliquity(obliquity);
     mesh && (this.mesh = mesh);
@@ -98,8 +98,8 @@ export default class Planet {
     orbitalPeriod,
     rotationPeriod,
   }: { orbitalPeriod?: number; rotationPeriod?: number } = {}): void {
-    this.orbitalPeriod = orbitalPeriod || this.orbitalPeriod;
-    this.rotationPeriod = rotationPeriod || this.rotationPeriod;
+    this.orbitalPeriod = orbitalPeriod ?? this.orbitalPeriod;
+    this.rotationPeriod = rotationPeriod ?? this.rotationPeriod;
   }
 
   orbitalRun(): void {

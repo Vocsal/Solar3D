@@ -8,7 +8,7 @@ import mercuryMap from "@/assets/textures/mercury/mercury_1024.webp";
 const Name = "Mercury";
 export default class Mercury extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

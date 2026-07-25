@@ -9,7 +9,7 @@ import MarsNormalMap from "@/assets/textures/mars/mars_1k_topo.webp";
 const Name = "Mars";
 export default class Mars extends Planet {
   override name: PlanetName = "Mars";
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

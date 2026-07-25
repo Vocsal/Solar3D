@@ -4,38 +4,55 @@
 // - compare:以地球为单位放大行星比例 + 压缩星际距离,便于直观对比
 // - test:写死的小数测试值
 //
-// 切换 `type` 即可换缩放策略;下游(planets.ts / camera.ts)只关心导出的常量。
+// 真实天文数据从 astronomy.ts 派生；本文件只负责"视觉缩放策略"。
+// 切换 `activeScaleType` 即可换缩放策略;下游(planets.ts / camera.ts)只关心导出的常量。
+
+import { astronomy, AU_KM, type AstroBodyName } from "./astronomy";
 
 export type ScaleType = "real" | "compare" | "test";
 
-const RealSunRadius = 1392000 / 2;
-const RealMercuryRadius = 4879 / 2;
-const RealVenusRadius = 12104 / 2;
-const RealEarthRadius = 12756 / 2;
-const RealMoonRadius = 3475 / 2;
-const RealMarsRadius = 6792 / 2;
-const RealJupiterRadius = 142984 / 2;
-const RealSaturnRadius = 120536 / 2;
-const RealUranusRadius = 51118 / 2;
-const RealNeptuneRadius = 49528 / 2;
-const RealPlutoRadius = 2370 / 2;
-const RealMercuryToSunDistance = 57.9e6;
-const RealVenusToSunDistance = 108.2e6;
-const RealEarthToSunDistance = 149.6e6;
-const RealMoonToEarthDistance = 384403;
-const RealMarsToSunDistance = 227.9e6;
-const RealJupiterToSunDistance = 778.6e6;
-const RealSaturnToSunDistance = 1433.5e6;
-const RealUranusToSunDistance = 2872.5e6;
-const RealNeptuneToSunDistance = 4495.1e6;
-const RealPlutoToSunDistance = 5906.4e6;
+// ───── compare 策略的视觉旋钮 ─────────────────────────────────
+// 改这里就能整体调视觉效果，每个常量只负责一件事
 
-const zoom = (n: number): number => n / 1e2;
+const compareKnobs = {
+  /** 地球半径渲染为多少 three.js 单位。所有行星半径以此为基准等比换算 */
+  earthRadiusUnit: 100,
 
-const compareRadiusScale = 100;
-const compareDistanceScale = 4000;
-const compareSunRadiusScale = 1 / 10;
-const compareMoonToEarthDistanceScale = 30;
+  /** 1 AU 渲染为多少 three.js 单位。所有距离以此为基准等比换算 */
+  auUnit: 4000,
+
+  /** 太阳半径的额外视觉系数。真实太阳半径 ≈ 109 × 地球半径，
+   *  若直接按 1.0 渲染：太阳半径 = 10925 单位，而日地距离仅 4000 单位 —— 太阳会塞满整个轨道。
+   *  本系数把太阳半径再乘一个 < 1 的值，让画面里能同时容下太阳与地球轨道。
+   *
+   *  警告：这不是一个可以独立调节的旋钮。camera.ts 的 CameraToCenterDistance 由
+   *  `SunRadius·SunScale − EarthRadius·EarthScale` 作分母推导，FOV = 2·atan(分母 / auUnit)，
+   *  对本系数是双曲发散的：1/10 → FOV 61.4°，1/20 → 20.9°，1/30 → 5.5°，1/36.4 → 分母归零、机位发散。
+   *  想真正只改太阳视觉大小，必须先把 camera.ts 的初始机位与 SunRadius 解耦。 */
+  sunRadiusVisualScale: 1 / 10,
+
+  /** 月地距离的额外视觉系数。真实月地距离 ≈ 0.00257 AU，按 1.0 渲染月亮会贴在地球上。
+   *  当前取 30，即把月地距离放大 30 倍呈现。 */
+  moonDistanceVisualScale: 30,
+} as const;
+
+// ───── real 策略的视觉旋钮 ─────────────────────────────────
+// real：真实公里 / 100，所有半径与距离同比例缩小
+const REAL_ZOOM = 1 / 100;
+
+// ───── 派生工具 ────────────────────────────────────────────
+
+const earthRadiusKm = astronomy.Earth.radiusKm;
+
+const compareRadiusOf = (name: AstroBodyName) =>
+  (astronomy[name].radiusKm / earthRadiusKm) * compareKnobs.earthRadiusUnit;
+
+const compareDistanceOf = (name: AstroBodyName) =>
+  (astronomy[name].semiMajorAxisKm / AU_KM) * compareKnobs.auUnit;
+
+const realRadiusOf = (name: AstroBodyName) => astronomy[name].radiusKm * REAL_ZOOM;
+
+const realDistanceOf = (name: AstroBodyName) => astronomy[name].semiMajorAxisKm * REAL_ZOOM;
 
 export interface ScaleConfig {
   trackWidth: number;
@@ -65,94 +82,99 @@ export interface ScaleConfig {
   PlutoToSunDistance: number;
 }
 
+const realConfig = {
+  trackWidth: 10,
+  SunScale: 12,
+  EarthScale: 36,
+  perspectiveCameraParamsFar: 1e9,
+  SunRadius: realRadiusOf("Sun"),
+  MercuryRadius: realRadiusOf("Mercury"),
+  VenusRadius: realRadiusOf("Venus"),
+  EarthRadius: realRadiusOf("Earth"),
+  MoonRadius: realRadiusOf("Moon"),
+  MarsRadius: realRadiusOf("Mars"),
+  JupiterRadius: realRadiusOf("Jupiter"),
+  SaturnRadius: realRadiusOf("Saturn"),
+  UranusRadius: realRadiusOf("Uranus"),
+  NeptuneRadius: realRadiusOf("Neptune"),
+  PlutoRadius: realRadiusOf("Pluto"),
+  MercuryToSunDistance: realDistanceOf("Mercury"),
+  VenusToSunDistance: realDistanceOf("Venus"),
+  EarthToSunDistance: realDistanceOf("Earth"),
+  MoonToEarthDistance: astronomy.Moon.semiMajorAxisKm * REAL_ZOOM,
+  MarsToSunDistance: realDistanceOf("Mars"),
+  JupiterToSunDistance: realDistanceOf("Jupiter"),
+  SaturnToSunDistance: realDistanceOf("Saturn"),
+  UranusToSunDistance: realDistanceOf("Uranus"),
+  NeptuneToSunDistance: realDistanceOf("Neptune"),
+  PlutoToSunDistance: realDistanceOf("Pluto"),
+} satisfies ScaleConfig;
+
+const compareConfig = {
+  trackWidth: 1,
+  SunScale: 3,
+  EarthScale: 9,
+  perspectiveCameraParamsFar: 3e8,
+
+  SunRadius: compareRadiusOf("Sun") * compareKnobs.sunRadiusVisualScale,
+  MercuryRadius: compareRadiusOf("Mercury"),
+  VenusRadius: compareRadiusOf("Venus"),
+  EarthRadius: compareRadiusOf("Earth"),
+  MoonRadius: compareRadiusOf("Moon"),
+  MarsRadius: compareRadiusOf("Mars"),
+  JupiterRadius: compareRadiusOf("Jupiter"),
+  SaturnRadius: compareRadiusOf("Saturn"),
+  UranusRadius: compareRadiusOf("Uranus"),
+  NeptuneRadius: compareRadiusOf("Neptune"),
+  PlutoRadius: compareRadiusOf("Pluto"),
+
+  MercuryToSunDistance: compareDistanceOf("Mercury"),
+  VenusToSunDistance: compareDistanceOf("Venus"),
+  EarthToSunDistance: compareDistanceOf("Earth"),
+  MoonToEarthDistance:
+    (astronomy.Moon.semiMajorAxisKm / AU_KM) *
+    compareKnobs.auUnit *
+    compareKnobs.moonDistanceVisualScale,
+  MarsToSunDistance: compareDistanceOf("Mars"),
+  JupiterToSunDistance: compareDistanceOf("Jupiter"),
+  SaturnToSunDistance: compareDistanceOf("Saturn"),
+  UranusToSunDistance: compareDistanceOf("Uranus"),
+  NeptuneToSunDistance: compareDistanceOf("Neptune"),
+  PlutoToSunDistance: compareDistanceOf("Pluto"),
+} satisfies ScaleConfig;
+
+const testConfig = {
+  trackWidth: 100,
+  SunScale: 3,
+  EarthScale: 6,
+  perspectiveCameraParamsFar: 3e8,
+  SunRadius: 15000,
+  MercuryRadius: 380,
+  VenusRadius: 950,
+  EarthRadius: 1000,
+  MoonRadius: 200,
+  MarsRadius: 500,
+  JupiterRadius: 11210,
+  SaturnRadius: 9450,
+  UranusRadius: 4007,
+  NeptuneRadius: 3883,
+  PlutoRadius: 186,
+  MercuryToSunDistance: 19333.33,
+  VenusToSunDistance: 36163.1,
+  EarthToSunDistance: 50000,
+  MoonToEarthDistance: 3000,
+  MarsToSunDistance: 76000,
+  JupiterToSunDistance: 260227.3,
+  SaturnToSunDistance: 482453.2,
+  UranusToSunDistance: 960060.2,
+  NeptuneToSunDistance: 1502373.0,
+  PlutoToSunDistance: 1974064.2,
+} satisfies ScaleConfig;
+
 const scales: Record<ScaleType, ScaleConfig> = {
-  real: {
-    trackWidth: 10,
-    SunScale: 12,
-    EarthScale: 36,
-    perspectiveCameraParamsFar: zoom(1e11),
-    SunRadius: zoom(RealSunRadius),
-    MercuryRadius: zoom(RealMercuryRadius),
-    VenusRadius: zoom(RealVenusRadius),
-    EarthRadius: zoom(RealEarthRadius),
-    MoonRadius: zoom(RealMoonRadius),
-    MarsRadius: zoom(RealMarsRadius),
-    JupiterRadius: zoom(RealJupiterRadius),
-    SaturnRadius: zoom(RealSaturnRadius),
-    UranusRadius: zoom(RealUranusRadius),
-    NeptuneRadius: zoom(RealNeptuneRadius),
-    PlutoRadius: zoom(RealPlutoRadius),
-    MercuryToSunDistance: zoom(RealMercuryToSunDistance),
-    VenusToSunDistance: zoom(RealVenusToSunDistance),
-    EarthToSunDistance: zoom(RealEarthToSunDistance),
-    MoonToEarthDistance: zoom(RealMoonToEarthDistance),
-    MarsToSunDistance: zoom(RealMarsToSunDistance),
-    JupiterToSunDistance: zoom(RealJupiterToSunDistance),
-    SaturnToSunDistance: zoom(RealSaturnToSunDistance),
-    UranusToSunDistance: zoom(RealUranusToSunDistance),
-    NeptuneToSunDistance: zoom(RealNeptuneToSunDistance),
-    PlutoToSunDistance: zoom(RealPlutoToSunDistance),
-  },
-  compare: {
-    trackWidth: 1,
-    SunScale: 3,
-    EarthScale: 9,
-    perspectiveCameraParamsFar: 3e8,
-    SunRadius: (RealSunRadius / RealEarthRadius) * compareRadiusScale * compareSunRadiusScale,
-    MercuryRadius: (RealMercuryRadius / RealEarthRadius) * compareRadiusScale,
-    VenusRadius: (RealVenusRadius / RealEarthRadius) * compareRadiusScale,
-    EarthRadius: (RealEarthRadius / RealEarthRadius) * compareRadiusScale,
-    MoonRadius: (RealMoonRadius / RealEarthRadius) * compareRadiusScale,
-    MarsRadius: (RealMarsRadius / RealEarthRadius) * compareRadiusScale,
-    JupiterRadius: (RealJupiterRadius / RealEarthRadius) * compareRadiusScale,
-    SaturnRadius: (RealSaturnRadius / RealEarthRadius) * compareRadiusScale,
-    UranusRadius: (RealUranusRadius / RealEarthRadius) * compareRadiusScale,
-    NeptuneRadius: (RealNeptuneRadius / RealEarthRadius) * compareRadiusScale,
-    PlutoRadius: (RealPlutoRadius / RealEarthRadius) * compareRadiusScale,
-    MercuryToSunDistance:
-      (RealMercuryToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    VenusToSunDistance: (RealVenusToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    EarthToSunDistance: (RealEarthToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    MoonToEarthDistance:
-      (RealMoonToEarthDistance / RealEarthToSunDistance) *
-      compareDistanceScale *
-      compareMoonToEarthDistanceScale,
-    MarsToSunDistance: (RealMarsToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    JupiterToSunDistance:
-      (RealJupiterToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    SaturnToSunDistance: (RealSaturnToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    UranusToSunDistance: (RealUranusToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    NeptuneToSunDistance:
-      (RealNeptuneToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-    PlutoToSunDistance: (RealPlutoToSunDistance / RealEarthToSunDistance) * compareDistanceScale,
-  },
-  test: {
-    trackWidth: 100,
-    SunScale: 3,
-    EarthScale: 6,
-    perspectiveCameraParamsFar: 3e8,
-    SunRadius: 15000,
-    MercuryRadius: 380,
-    VenusRadius: 950,
-    EarthRadius: 1000,
-    MoonRadius: 200,
-    MarsRadius: 500,
-    JupiterRadius: 11210,
-    SaturnRadius: 9450,
-    UranusRadius: 4007,
-    NeptuneRadius: 3883,
-    PlutoRadius: 186,
-    MercuryToSunDistance: 19333.33,
-    VenusToSunDistance: 36163.1,
-    EarthToSunDistance: 50000,
-    MoonToEarthDistance: 3000,
-    MarsToSunDistance: 76000,
-    JupiterToSunDistance: 260227.3,
-    SaturnToSunDistance: 482453.2,
-    UranusToSunDistance: 960060.2,
-    NeptuneToSunDistance: 1502373.0,
-    PlutoToSunDistance: 1974064.2,
-  },
+  real: realConfig,
+  compare: compareConfig,
+  test: testConfig,
 };
 
 // 当前选用的缩放策略,改这里即切换星球比例方案

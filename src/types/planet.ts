@@ -7,10 +7,10 @@ export interface PlanetParams {
   radius?: number;
   initPosition?: THREE.Vector3;
   center?: THREE.Vector3 | CenterFn;
-  orbitalPeriod?: number;
-  inclination?: number;
-  rotationPeriod?: number;
-  obliquity?: number;
+  orbitalPeriod: number;
+  inclination: number;
+  rotationPeriod: number;
+  obliquity: number;
 
   mesh?: THREE.Mesh;
   trackWidth?: number | TrackWidthFn;

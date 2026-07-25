@@ -8,7 +8,7 @@ import UranusMap from "@/assets/textures/uranus/2k_uranus.webp";
 const Name = "Uranus";
 export default class Uranus extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

@@ -238,8 +238,8 @@ export default class Solar extends Base {
     this.planets.forEach((planet) => {
       const { orbitalPeriod, rotationPeriod } = Config.planets[planet.name];
       planet.setPeriod({
-        orbitalPeriod: orbitalPeriod! * scale,
-        rotationPeriod: rotationPeriod! * scale,
+        orbitalPeriod: orbitalPeriod * scale,
+        rotationPeriod: rotationPeriod * scale,
       });
     });
   }

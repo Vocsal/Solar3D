@@ -9,7 +9,7 @@ import MoonNormalMap from "@/assets/textures/moon/moon-normal.webp";
 const Name = "Moon";
 export default class Moon extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

@@ -9,7 +9,7 @@ import VenusBumpMap from "@/assets/textures/venus/venusbump.webp";
 const Name = "Venus";
 export default class Venus extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

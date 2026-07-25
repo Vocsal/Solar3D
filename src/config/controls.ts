@@ -13,11 +13,15 @@ export type ControlsType = (typeof controlsList)[keyof typeof controlsList];
 
 export const defaultControls: ControlsType = controlsList.sync;
 
+// 周期被乘以该系数；系数越小 → 周期越短 → 模拟运动越快。
+// planets.ts 传下来的周期是【真实毫秒】(小时 × 3.6e6)，因此本系数的倒数就是模拟时间流速。
+// 参考：地球自转 23.9 h，sync 下渲染耗时 = 23.9 × 3.6e6 / 6000 ≈ 14.3 s 一圈。
+const PERIOD_SCALE_SYNC = 1 / 6000; // 同步卫星视角：模拟时间流速 6000×（适合细看）
+const PERIOD_SCALE_FREE = 1 / 60000; // 自由视角：模拟时间流速 60000×（适合俯瞰）
+
 // 同步卫星视角下时间走得慢一点,行星运动比例不同于其他控制器
-export const periodScaleGenerator = (type: string): number => {
-  if (type === controlsList.sync) return 1 / 100;
-  return 1 / 1000;
-};
+export const periodScaleGenerator = (type: string): number =>
+  type === controlsList.sync ? PERIOD_SCALE_SYNC : PERIOD_SCALE_FREE;
 
 export const periodScale = periodScaleGenerator(defaultControls);
 

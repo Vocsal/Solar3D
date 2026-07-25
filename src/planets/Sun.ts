@@ -8,7 +8,7 @@ import SunMap from "@/assets/textures/sun/2k_sun.webp";
 const Name = "Sun";
 export default class Sun extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

@@ -3,7 +3,7 @@ import Planet from "./Planet";
 import type { PlanetParams } from "@/types/planet";
 
 export default class Demo extends Planet {
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

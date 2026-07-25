@@ -8,7 +8,7 @@ import SaturnMap from "@/assets/textures/saturn/2k_saturn.webp";
 const Name = "Saturn";
 export default class Saturn extends Planet {
   override name: PlanetName = Name;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

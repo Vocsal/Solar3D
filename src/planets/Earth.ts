@@ -18,7 +18,7 @@ export default class Earth extends Planet {
   // 用 declare 关键字让字段仅作类型注解,不在 super 后被覆盖回 undefined。
   declare clouds: THREE.Mesh;
   declare equator: THREE.Mesh | undefined;
-  constructor(options?: PlanetParams) {
+  constructor(options: PlanetParams) {
     super(options);
   }
 

@@ -25,6 +25,8 @@ export default {
       radius,
       rotationPeriod: 15000,
       obliquity: 23.4,
+      orbitalPeriod: 0,
+      inclination: 0,
     },
     Moon: {
       radius: 0.1,

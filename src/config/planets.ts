@@ -1,140 +1,64 @@
 import * as THREE from "three";
 import type { PlanetName, PlanetParams } from "@/types/planet";
+import { astronomy, type AstroBodyName } from "./astronomy";
 import { scale } from "./scale";
 
-const {
-  trackWidth,
-  SunRadius,
-  MercuryRadius,
-  VenusRadius,
-  EarthRadius,
-  MoonRadius,
-  MarsRadius,
-  JupiterRadius,
-  SaturnRadius,
-  UranusRadius,
-  NeptuneRadius,
-  PlutoRadius,
-  MercuryToSunDistance,
-  VenusToSunDistance,
-  EarthToSunDistance,
-  MoonToEarthDistance,
-  MarsToSunDistance,
-  JupiterToSunDistance,
-  SaturnToSunDistance,
-  UranusToSunDistance,
-  NeptuneToSunDistance,
-  PlutoToSunDistance,
-} = scale;
+// 周期：小时 → 真实毫秒。时间压缩由下游 controls.ts 的 periodScale 单独负责，
+// 本文件不做任何时间缩放，保证"真实数据层"语义纯净。
+const HOUR_MS = 60 * 60 * 1000;
+const period = (name: AstroBodyName, key: "orbitalPeriodHours" | "rotationPeriodHours") =>
+  astronomy[name][key] * HOUR_MS;
 
 const SunPosition = new THREE.Vector3(0, 0, 0);
+const EarthPosition = new THREE.Vector3(0, 0, scale.EarthToSunDistance);
 
-export { EarthToSunDistance };
+export const EarthToSunDistance = scale.EarthToSunDistance;
+
+function build(
+  name: AstroBodyName,
+  radius: number,
+  distance: number,
+  center: THREE.Vector3,
+): PlanetParams {
+  return {
+    radius,
+    center,
+    initPosition: new THREE.Vector3(center.x, center.y, center.z + distance),
+    orbitalPeriod: period(name, "orbitalPeriodHours"),
+    rotationPeriod: period(name, "rotationPeriodHours"),
+    inclination: astronomy[name].orbitalInclinationDeg,
+    obliquity: astronomy[name].axialObliquityDeg,
+    trackWidth: scale.trackWidth,
+  };
+}
 
 export const planets: Record<PlanetName, PlanetParams> = {
+  // Sun 全部显式取 0：0 表示"不公转 / 不自转 / 不倾斜"，与 Planet.orbitalRun() /
+  // rotationRun() 中的 `=== 0` 短路一致，行为与重构前保持完全等价。
+  // astronomy.Sun 已备好真实自转周期(609.12 h)与转轴倾角(7.25°)，若要让太阳转起来，
+  // 把下面两个 0 换成 period("Sun", "rotationPeriodHours") / astronomy.Sun.axialObliquityDeg 即可。
   Sun: {
-    radius: SunRadius,
+    radius: scale.SunRadius,
     center: SunPosition,
     initPosition: SunPosition,
+    orbitalPeriod: 0,
+    rotationPeriod: 0,
+    inclination: 0,
+    obliquity: 0,
   },
-  Mercury: {
-    radius: MercuryRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, MercuryToSunDistance),
-    orbitalPeriod: 88.0 * 24 * 60 * 1000,
-    inclination: 7.0,
-    rotationPeriod: 1407.6 * 60 * 1000,
-    obliquity: 0.034,
-    trackWidth,
-  },
-  Venus: {
-    radius: VenusRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, VenusToSunDistance),
-    orbitalPeriod: 224.7 * 24 * 60 * 1000,
-    inclination: 3.4,
-    rotationPeriod: -5832.5 * 60 * 1000,
-    obliquity: 177.4,
-    trackWidth,
-  },
-  Earth: {
-    radius: EarthRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, EarthToSunDistance),
-    orbitalPeriod: 365.2 * 24 * 60 * 1000,
-    inclination: 0.0,
-    rotationPeriod: 23.9 * 60 * 1000,
-    obliquity: 23.4,
-    trackWidth,
-  },
+  Mercury: build("Mercury", scale.MercuryRadius, scale.MercuryToSunDistance, SunPosition),
+  Venus: build("Venus", scale.VenusRadius, scale.VenusToSunDistance, SunPosition),
+  Earth: build("Earth", scale.EarthRadius, scale.EarthToSunDistance, SunPosition),
   Moon: {
-    radius: MoonRadius,
-    center: new THREE.Vector3(0, 0, EarthToSunDistance),
-    initPosition: new THREE.Vector3(0, 0, EarthToSunDistance + MoonToEarthDistance),
-    orbitalPeriod: 27.32 * 24 * 60 * 1000,
-    inclination: 5.1,
-    rotationPeriod: 655.7 * 60 * 1000,
-    obliquity: 6.7,
-    trackWidth,
+    ...build("Moon", scale.MoonRadius, scale.MoonToEarthDistance, EarthPosition),
+    // FIXME: center 仍是【地球初始位置】硬编码，地球公转后月亮轨道圆心不跟随。
+    //        修复需将 PlanetParams.center 改为 CenterFn 返回 earth.getPosition()，独立任务。
+    center: EarthPosition,
   },
-  Mars: {
-    radius: MarsRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, MarsToSunDistance),
-    orbitalPeriod: 687.0 * 24 * 60 * 1000,
-    inclination: 1.9,
-    rotationPeriod: 24.6 * 60 * 1000,
-    obliquity: 25.2,
-    trackWidth,
-  },
-  Jupiter: {
-    radius: JupiterRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, JupiterToSunDistance),
-    orbitalPeriod: 4331 * 24 * 60 * 1000,
-    inclination: 1.3,
-    rotationPeriod: 9.9 * 60 * 1000,
-    obliquity: 3.1,
-    trackWidth,
-  },
-  Saturn: {
-    radius: SaturnRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, SaturnToSunDistance),
-    orbitalPeriod: 10747 * 24 * 60 * 1000,
-    inclination: 2.5,
-    rotationPeriod: 10.7 * 60 * 1000,
-    obliquity: 26.7,
-    trackWidth,
-  },
-  Uranus: {
-    radius: UranusRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, UranusToSunDistance),
-    orbitalPeriod: 30589 * 24 * 60 * 1000,
-    inclination: 0.8,
-    rotationPeriod: -17.2 * 60 * 1000,
-    obliquity: 97.8,
-    trackWidth,
-  },
-  Neptune: {
-    radius: NeptuneRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, NeptuneToSunDistance),
-    orbitalPeriod: 59800 * 24 * 60 * 1000,
-    inclination: 1.8,
-    rotationPeriod: 16.1 * 60 * 1000,
-    obliquity: 28.3,
-    trackWidth,
-  },
-  Pluto: {
-    radius: PlutoRadius,
-    center: SunPosition,
-    initPosition: new THREE.Vector3(0, 0, PlutoToSunDistance),
-    orbitalPeriod: 90560 * 24 * 60 * 1000,
-    inclination: 17.2,
-    rotationPeriod: -153.3 * 60 * 1000,
-    obliquity: 122.5,
-    trackWidth,
-  },
+  Mars: build("Mars", scale.MarsRadius, scale.MarsToSunDistance, SunPosition),
+  Jupiter: build("Jupiter", scale.JupiterRadius, scale.JupiterToSunDistance, SunPosition),
+  Saturn: build("Saturn", scale.SaturnRadius, scale.SaturnToSunDistance, SunPosition),
+  Uranus: build("Uranus", scale.UranusRadius, scale.UranusToSunDistance, SunPosition),
+  Neptune: build("Neptune", scale.NeptuneRadius, scale.NeptuneToSunDistance, SunPosition),
+  Pluto: build("Pluto", scale.PlutoRadius, scale.PlutoToSunDistance, SunPosition),
 };
