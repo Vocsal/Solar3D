@@ -50,9 +50,11 @@ export const planets: Record<PlanetName, PlanetParams> = {
   Venus: build("Venus", scale.VenusRadius, scale.VenusToSunDistance, SunPosition),
   Earth: build("Earth", scale.EarthRadius, scale.EarthToSunDistance, SunPosition),
   Moon: {
+    // 这里的 center 是【地球初始位置】的静态兜底值，只用于在构造时算出公转半径
+    // （initPosition 与 center 的距离）。运行时 Solar.createPlanets() 会用
+    // `earth.getPosition.bind(earth)` 覆盖为 CenterFn，Planet.orbitalRun() 每帧调用它，
+    // 因此月球轨道圆心与轨道环都会跟随地球公转。config 层拿不到 Earth 实例，故只能留兜底值。
     ...build("Moon", scale.MoonRadius, scale.MoonToEarthDistance, EarthPosition),
-    // FIXME: center 仍是【地球初始位置】硬编码，地球公转后月亮轨道圆心不跟随。
-    //        修复需将 PlanetParams.center 改为 CenterFn 返回 earth.getPosition()，独立任务。
     center: EarthPosition,
   },
   Mars: build("Mars", scale.MarsRadius, scale.MarsToSunDistance, SunPosition),

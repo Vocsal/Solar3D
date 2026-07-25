@@ -2,10 +2,13 @@
 
 > 目标：在保留现有视觉效果的前提下，把"真实天文数据"与"视觉缩放策略"彻底解耦，形成一份结构清晰、数据真实、可调参的配置。
 
-> **落地更正（实测后）**：本稿初版有三处结论被实测推翻，已在正文对应处改正，汇总见 [§8 落地校验](#8-落地校验)。
-> 1. §4.3 建议的 `sunRadiusVisualScale = 1/30` **不可用**——它会让相机 FOV 从 61.4° 塌到 5.5°，画面完全失真。已回退为 `1/10`。
-> 2. §5 步骤 3 "动画速度应肉眼无差" **错误**——单位换算差 60 倍。已由 `periodScale` 补偿。
-> 3. §6 "半径口径切换偏移 < 0.1%" **错误**——气态巨行星扁率大，土星偏差 3.3%、木星 2.1%。
+> **落地更正（实测后）**：本稿初版有四处结论被实测推翻，已在正文对应处改正。
+> 1. §4.3 建议的 `sunRadiusVisualScale = 1/30` 在当时**不可用**——会让相机 FOV 从 61.4° 塌到 5.5°，画面完全失真。根因是 `camera.ts` 与 `SunRadius` 强耦合，已在 §9 解耦；解耦后该系数可安全调节，最终选定 **1/20**。
+> 2. §5 步骤 3 "动画速度应肉眼无差" **错误**——单位换算差 60 倍。已由 `periodScale` 补偿（§3.4）。
+> 3. §6 "半径口径切换偏移 < 0.1%" **错误**——旧值是赤道半径、新值是体积平均半径，气态巨行星扁率大，土星偏差 3.3%、木星 2.1%。
+> 4. §3.3 / §6 的 `Moon.center` FIXME **不成立**——`CenterFn` 重构前即已接通，月球轨道圆心一直跟随地球，实测见 §10。
+>
+> 落地过程与验证数据见 §8 落地校验、§9 相机解耦、§10 `Moon.center` 复核。
 
 ---
 
@@ -108,7 +111,7 @@ export type AstroBodyName = keyof typeof astronomy;
 ```
 
 要点：
-- **半径采用平均半径**而非当前 `直径/2`（差异 < 0.1%，但更符合 NASA 标准定义）。
+- **半径采用体积平均半径**而非当前的赤道半径 `赤道直径/2`（更符合 NASA 标准定义，也更适合球体网格）。~~差异 < 0.1%~~ 实测更正：类地天体 < 0.2%，但气态巨行星扁率大，土星 −3.3%、木星 −2.1%，详见 §6 与 §8.1。
 - 周期统一为"小时"，比当前混用"天/分钟"更直观。下游再统一乘 `60 × 60 × 1000` 转毫秒。
 - 修正了几个真实值：地球周期 365.25（当前 365.2）、火星轨道倾角 1.85（当前 1.9）、天王星 0.77（当前 0.8）、海王星 1.77（当前 1.8）、冥王星 17.16（当前 17.2）。差异都很小，可视为精度修正。
 - 太阳新增 `rotationPeriodHours = 609.12`、`axialObliquityDeg = 7.25` —— 当前 `planets.Sun` 没有这两个字段，现在补齐为真实值。**这是行为变化**，见 §6 风险表。
@@ -461,7 +464,7 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 ### 8.3 已知遗留项
 
 1. ~~`camera.ts` 与 `SunRadius` 强耦合~~ **已在 §9 解决**。
-2. **`Moon.center` 硬编码地球初始位置**，地球公转后月球轨道圆心不跟随（重构前即存在，`planets.ts` 中已标 FIXME）。
+2. ~~`Moon.center` 硬编码地球初始位置，地球公转后月球轨道圆心不跟随~~ **该结论有误，已实测推翻，见 §10**。
 3. **气态巨行星半径口径**（§8.1）。若要严格复刻旧观感，`astronomy.ts` 注释中已备好赤道半径原值。
 
 ---
@@ -520,3 +523,42 @@ const CameraToCenterDistance = framedRadius / Math.tan(deg2rad(cameraKnobs.fovDe
 选定 **1/20**：太阳仍明显是恒星主角，同时水星至火星均可辨认。改这一个数字不再有任何连带效应——取景、机位、FOV 全部由 `camera.ts` 独立控制。
 
 真实比值 107.5 远大于任何一档，这是把所有行星塞进一屏的必然代价（§4.1）。
+
+---
+
+## 10. `Moon.center` FIXME 复核（结论：不成立）
+
+本稿 §3.3 与 §6 断言"`Moon.center` 是地球初始位置硬编码，地球公转后月球轨道圆心不跟随"，并据此在 `planets.ts` 留了 FIXME。**该断言错误**，`planets.ts` 中的 FIXME 已删除并改写为说明性注释。
+
+### 10.1 实际链路
+
+`CenterFn` 管线本就完整，且重构前即已接通：
+
+1. `types/planet.ts` 早已定义 `CenterFn = () => THREE.Vector3`，`PlanetParams.center` 类型为 `THREE.Vector3 | CenterFn`。
+2. `Solar.createPlanets()` 构造 Moon 时覆盖了 config 里的静态值：
+   ```ts
+   const moon = new Moon(
+     Object.assign({}, Config.planets.Moon, {
+       center: earth.getPosition.bind(earth),
+     }),
+   );
+   ```
+   这段在重构前的 `src/js/solar.ts:102` 就存在，非本次引入。
+3. `Planet.orbitalRun()` 每帧解引用：`const center = this.center instanceof THREE.Vector3 ? this.center : this.center();`，随后 `this.track.position.copy(center)` 让轨道环一并跟随。
+
+config 层的静态 `EarthPosition` 只承担两个作用：在 `Planet` 构造函数中与 `initPosition` 相减算出公转半径；以及作为永远会被覆盖的兜底值。config 是纯数据模块，拿不到 `Earth` 实例，只能如此。
+
+### 10.2 运行时实测
+
+在地球公转约 139° 后采样（dev 环境，自由视角）：
+
+| 字段 | 实测值 | 判定 |
+|---|---|---|
+| `moon.center` 类型 | function | `CenterFn` 生效 |
+| `earth.mesh.position` | (-2615.5, 0.0, 3026.5) | 已远离初始位置 (0, 0, 4000.06) |
+| `moon.mesh.position` | (-2735.2, -10.7, 2742.5) | — |
+| **月地实测距离** | **308.35** | 与 `moon.distance` 完全相等 → 绕当前地球位置公转 |
+| 月球到旧硬编码圆心的距离 | 3010.46 | 远大于公转半径 → 未绕旧点公转 |
+| `moon.track.position` | (-2615.5, 0.0, 3026.5) | 与地球位置一致 → 轨道环同步跟随 |
+
+结论：无需修复。
