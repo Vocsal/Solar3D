@@ -25,10 +25,9 @@ const compareKnobs = {
    *  若直接按 1.0 渲染：太阳半径 = 10925 单位，而日地距离仅 4000 单位 —— 太阳会塞满整个轨道。
    *  本系数把太阳半径再乘一个 < 1 的值，让画面里能同时容下太阳与地球轨道。
    *
-   *  警告：这不是一个可以独立调节的旋钮。camera.ts 的 CameraToCenterDistance 由
-   *  `SunRadius·SunScale − EarthRadius·EarthScale` 作分母推导，FOV = 2·atan(分母 / auUnit)，
-   *  对本系数是双曲发散的：1/10 → FOV 61.4°，1/20 → 20.9°，1/30 → 5.5°，1/36.4 → 分母归零、机位发散。
-   *  想真正只改太阳视觉大小，必须先把 camera.ts 的初始机位与 SunRadius 解耦。 */
+   *  自 camera.ts 与 SunRadius 解耦后，本系数只影响太阳自身大小，可安全独立调节：
+   *  1/10 = 太阳直径约为地球轨道半径的一半（当前）；数值越小太阳越小、轨道越显空旷。
+   *  初始取景由 camera.ts 的 framedRadiusInAu 单独控制。 */
   sunRadiusVisualScale: 1 / 10,
 
   /** 月地距离的额外视觉系数。真实月地距离 ≈ 0.00257 AU，按 1.0 渲染月亮会贴在地球上。
@@ -56,8 +55,6 @@ const realDistanceOf = (name: AstroBodyName) => astronomy[name].semiMajorAxisKm 
 
 export interface ScaleConfig {
   trackWidth: number;
-  SunScale: number;
-  EarthScale: number;
   perspectiveCameraParamsFar: number;
   SunRadius: number;
   MercuryRadius: number;
@@ -84,8 +81,6 @@ export interface ScaleConfig {
 
 const realConfig = {
   trackWidth: 10,
-  SunScale: 12,
-  EarthScale: 36,
   perspectiveCameraParamsFar: 1e9,
   SunRadius: realRadiusOf("Sun"),
   MercuryRadius: realRadiusOf("Mercury"),
@@ -112,8 +107,6 @@ const realConfig = {
 
 const compareConfig = {
   trackWidth: 1,
-  SunScale: 3,
-  EarthScale: 9,
   perspectiveCameraParamsFar: 3e8,
 
   SunRadius: compareRadiusOf("Sun") * compareKnobs.sunRadiusVisualScale,
@@ -145,8 +138,6 @@ const compareConfig = {
 
 const testConfig = {
   trackWidth: 100,
-  SunScale: 3,
-  EarthScale: 6,
   perspectiveCameraParamsFar: 3e8,
   SunRadius: 15000,
   MercuryRadius: 380,

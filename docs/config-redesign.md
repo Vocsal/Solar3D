@@ -360,7 +360,7 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 | ~~1/30（初版推荐）~~ | 364.2 | 192.5 | 22706 | **5.51°** | **不可用**：极端长焦，画面完全失真 |
 | 1/36.4 | 300.1 | ≈0 | 发散 | ≈0° | 数学奇点，渲染崩溃 |
 
-> 结论：**`sunRadiusVisualScale` 保持 `1/10` 不变**。想真正解决"太阳异常大"，前置条件是先把 `camera.ts` 的初始机位/FOV 与 `SunRadius` 解耦（例如改为以 `auUnit` 为基准直接定义），这是独立任务。
+> **上表描述的是解耦前的行为。** `camera.ts` 已在 §9 中重写为由取景范围正向推导机位，`sunRadiusVisualScale` 现在只影响太阳自身大小，可安全线性调节，取值建议见 §9.3。
 >
 > 真实比值 107.5 在视觉上太过空旷（太阳会变成一个小点），全屏看不见任何行星，因此**不可能完全对齐真实**——这是把所有行星塞进同一画面必须付出的代价。
 
@@ -370,7 +370,7 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 |---|---|---|---|
 | `compareKnobs.earthRadiusUnit` | 100 | **100**（保持） | 改它会等比影响所有行星半径 |
 | `compareKnobs.auUnit` | 4000 | **4000**（保持） | 1 AU 渲染距离 = 4000 单位 |
-| `compareKnobs.sunRadiusVisualScale` | 1/10 | **1/10（保持）** | ~~1/30~~ 已被实测否决：会把相机 FOV 压到 5.5°，见 §4.2。解耦 `camera.ts` 之前不可调 |
+| `compareKnobs.sunRadiusVisualScale` | 1/10 | **1/10（暂保持，待评审）** | 解耦前 1/30 会把 FOV 压到 5.5°（§4.2）；§9 解耦后已可安全调节，四档实拍对比见 §9.3，最终值待视觉评审 |
 | `compareKnobs.moonDistanceVisualScale` | 30 | **30**（保持） | 月地距离 ≈ 0.077 AU 渲染 |
 | `SunScale` | 3 | **3**（保持） | 仅影响初始相机距离 |
 | `EarthScale` | 9 | **9**（保持） | 同上 |
@@ -460,6 +460,61 @@ FOV                    = 2·atan(SunRadius·SunScale / CameraToCenterDistance) =
 
 ### 8.3 已知遗留项
 
-1. **`camera.ts` 与 `SunRadius` 强耦合**（§4.2）。这是"太阳异常大"无法直接调优的根因，需独立任务解耦初始机位与 FOV 的推导方式。
+1. ~~`camera.ts` 与 `SunRadius` 强耦合~~ **已在 §9 解决**。
 2. **`Moon.center` 硬编码地球初始位置**，地球公转后月球轨道圆心不跟随（重构前即存在，`planets.ts` 中已标 FIXME）。
 3. **气态巨行星半径口径**（§8.1）。若要严格复刻旧观感，`astronomy.ts` 注释中已备好赤道半径原值。
+
+---
+
+## 9. 相机解耦（后续任务，已落地）
+
+### 9.1 问题
+
+原公式把机位与视角**双双锁死在太阳半径上**：
+
+```
+d   = SunRadius·SunScale·EarthToSunDistance / (SunRadius·SunScale − EarthRadius·EarthScale)
+fov = 2·atan(SunRadius·SunScale / d)
+```
+
+反解可知其构图意图是「让放大 `SunScale` 倍的太阳与放大 `EarthScale` 倍的地球在画面上张角相等」。规则本身合理，但分母是差值形式，对 `SunRadius` 病态敏感（§4.2 表格），导致"调太阳大小"实际上是在调整个构图。
+
+### 9.2 新公式
+
+改为由「要装下多大范围」正向推导，与 `SunRadius` 完全无关：
+
+```ts
+const cameraKnobs = {
+  fovDeg: 60,             // 垂直视场角
+  framedRadiusInAu: 0.82, // 焦平面垂直可见半径,以地球轨道半径(1 AU)为单位
+};
+
+const framedRadius = EarthToSunDistance * cameraKnobs.framedRadiusInAu;
+const CameraToCenterDistance = framedRadius / Math.tan(deg2rad(cameraKnobs.fovDeg) / 2);
+```
+
+`framedRadiusInAu = 0.82` 是解耦前实际取景范围的还原值。构图一致性实测：
+
+| 量 | 解耦后 | 解耦前 | 偏差 |
+|---|---|---|---|
+| 焦平面可见半径（决定"看得见多大范围"） | 3280.0 | 3273.8 | **0.19%** |
+| 太阳占半屏高比例（决定"太阳在屏幕上多大"） | 0.3628 | 0.3646 | **0.50%** |
+| 机位距离 | 5681.2 | 5516.6 | 2.98% |
+| 垂直 FOV | 60.000° | 61.373° | 2.24% |
+
+机位与 FOV 各变约 2~3%，但两者互相抵消，落到画面上的两个可观测量偏差都 < 0.5%，肉眼无差。
+
+**连带清理**：`SunScale` / `EarthScale` 仅服务于旧公式，随之从 `ScaleConfig` 与三套策略中移除。
+
+### 9.3 解耦后的 `sunRadiusVisualScale` 取值
+
+现在该系数只影响太阳自身，机位与取景恒定，四档实拍（1440×900，轨道视角）：
+
+| 取值 | 渲染太阳半径 | 太阳占半屏高 | 日地距离 / 太阳直径 | 视觉评价 |
+|---|---|---|---|---|
+| **1/10（当前）** | 1092.5 | 0.363 | 1.83 | 太阳塞在地球轨道里，行星几乎被淹没 |
+| 1/15 | 728.3 | 0.244 | 2.75 | 太阳仍是绝对主角，地球开始能看见 |
+| 1/20 | 546.2 | 0.183 | 3.66 | 主角感与行星可见性较平衡 |
+| 1/30 | 364.2 | 0.122 | 5.49 | 轨道空间充分，太阳略偏小 |
+
+待视觉评审选定，改一个数字即可，不再有任何连带效应。
